@@ -22,7 +22,7 @@
 ## Definition of Done
 - [ ] Nenhum `error` descartado; toda escrita confere as linhas afetadas
 - [ ] Nenhuma regra de negócio duplicada (acesso só em `lib/acesso.ts`; modo só em `lib/modo.ts`)
-- [ ] Nenhum segredo real, dado pessoal real, marca real ou identificador de modelo no diff
+- [ ] Nenhum segredo real, dado pessoal real, marca real ou identificador de modelo no diff, no título do PR ou no assunto de commit (as linhas de atribuição do sistema são permitidas; ver `CLAUDE.md`)
 - [ ] Texto em pt-BR revisado; o que a interface promete é verdade
 - [ ] Docs atualizados (`docs/falhas/`, README, relatório), com data
 
