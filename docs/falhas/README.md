@@ -1,17 +1,23 @@
 # Catálogo das falhas plantadas
 
 > **As falhas abaixo são intencionais.** Este app existe só para estudo e roda só local, com dados fictícios.
-> Não use este código em produção. Cada falha só existe no modo `APP_MODO=vulneravel`.
+> Não use este código em produção. Pela decisão D-01 (#1), cada falha fica no modo `APP_MODO=vulneravel` e a
+> correção acrescenta o caminho do modo `seguro`. **Ressalva:** a F-07 é a exceção da D-01 — dependência não
+> alterna por modo; ela existe nos dois modos até a correção, e o estado vulnerável fica na tag `v0.1-vulneravel`.
+> Até as frentes `corrige-*` integrarem, F-01 a F-06 também existem nos dois modos (só o caminho vulnerável foi plantado).
 
 | ID | Falha | Classe (OWASP Top 10 2021) | Item da checklist SEG | Onde (preenchido pela frente) | Correção (PR) |
 |---|---|---|---|---|---|
-| F-01 | Cliente lê o pedido de outro cliente trocando o id na URL (IDOR) | A01 Quebra de controle de acesso | SEG-C-01 | | |
-| F-02 | Rota de administração sem verificação de papel | A01 Quebra de controle de acesso | SEG-C-02 | | |
-| F-03 | "Chave" de pagamento exposta no bundle do navegador (`NEXT_PUBLIC_`) — valor **falso** | A02 Falhas criptográficas / exposição de segredo | SEG-C-05 | | |
-| F-04 | Webhook de pagamento aceita evento sem assinatura (e sem idempotência) | A08 Falhas de integridade | SEG-C-06 | | |
-| F-05 | Injeção de SQL na busca do cardápio | A03 Injeção | SEG-C-04 | | |
-| F-06 | Login sem limite de tentativas (força bruta) | A07 Falhas de identificação e autenticação | SEG-C-07 | | |
+| F-01 | Cliente lê o pedido de outro cliente trocando o id na URL (IDOR) | A01 Quebra de controle de acesso | SEG-C-01 | `lib/acesso.ts:13` (rotas: `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) — [F-01.md](F-01.md) | |
+| F-02 | Rota de administração sem verificação de papel | A01 Quebra de controle de acesso | SEG-C-02 | `lib/acesso.ts:18` (rotas: `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:14`) — [F-02.md](F-02.md) | |
+| F-03 | "Chave" de pagamento exposta no bundle do navegador (`NEXT_PUBLIC_`) — valor **falso** | A02 Falhas criptográficas / exposição de segredo | SEG-C-05 | `app/checkout/form-checkout.tsx:9` — [F-03.md](F-03.md) | |
+| F-04 | Webhook de pagamento aceita evento sem assinatura (e sem idempotência) | A08 Falhas de integridade | SEG-C-06 | `app/api/webhooks/pagamento/route.ts:21`, `lib/pagamentos.ts:40` — [F-04.md](F-04.md) | |
+| F-05 | Injeção de SQL na busca do cardápio | A03 Injeção | SEG-C-04 | `lib/cardapio.ts:33` — [F-05.md](F-05.md) | |
+| F-06 | Login sem limite de tentativas (força bruta) | A07 Falhas de identificação e autenticação | SEG-C-07 | `app/api/login/route.ts:27` — [F-06.md](F-06.md) | |
 | F-07 | Dependência com vulnerabilidade conhecida (`jsonwebtoken@8.5.1`) | A06 Componentes vulneráveis | SEG-C-09 | `package.json:21`, `lib/sessao.ts:1` — [F-07.md](F-07.md) | |
 
-Cada falha tem (ou terá) um arquivo `F-0N.md` com: o que é, onde está (`arquivo:linha`), como explorar
-localmente, impacto, como o teste prova a falha no modo `vulneravel` e o bloqueio no modo `seguro`.
+Cada falha tem um arquivo `F-0N.md` com: o que é, onde está (`arquivo:linha`), como explorar localmente (curl),
+impacto, classe OWASP e como o teste `tests/seguranca/F-0N.test.ts` prova a falha no modo `vulneravel`. A prova do
+bloqueio no modo `seguro` entra com cada PR de correção.
+
+Para listar as marcas no código: `grep -rn "FALHA PLANTADA" app lib`.
