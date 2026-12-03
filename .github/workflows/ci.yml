@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portoes:
+    name: Portões (lint, typecheck, test, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Existe app?
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "Ainda não há package-lock.json: portões pulados (só documentação)."
+            echo "SEM_APP=1" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: env.SEM_APP != '1'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: npm ci
+        if: env.SEM_APP != '1'
+        run: npm ci
+
+      - name: Lint (saída vazia)
+        if: env.SEM_APP != '1'
+        run: |
+          saida="$(npm run --silent lint 2>&1)" || { echo "$saida"; exit 1; }
+          if [ -n "$saida" ]; then echo "$saida"; echo "Lint deve ter saída vazia."; exit 1; fi
+
+      - name: Typecheck
+        if: env.SEM_APP != '1'
+        run: npm run typecheck
+
+      - name: Testes
+        if: env.SEM_APP != '1'
+        run: npm test
+
+      - name: Build
+        if: env.SEM_APP != '1'
+        run: npm run build
+
+      - name: Navegador do e2e
+        if: env.SEM_APP != '1'
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        if: env.SEM_APP != '1'
+        run: npm run e2e
