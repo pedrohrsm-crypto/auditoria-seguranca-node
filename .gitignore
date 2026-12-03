@@ -14,3 +14,4 @@ next-env.d.ts
 
 # Gerado pelo `next dev` quando detecta um agente de IA; as instruções do projeto ficam no CLAUDE.md.
 AGENTS.md
+*.tsbuildinfo
