@@ -1,0 +1,38 @@
+{
+  "name": "auditoria-seguranca-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Entrega Demo: app de delivery genérico com falhas de segurança plantadas para estudo. Só local.",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "db:reset": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings db/reset.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "jsonwebtoken": "8.5.1",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
