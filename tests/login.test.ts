@@ -57,6 +57,8 @@ describe('POST /api/login', () => {
     expect((await pedirLogin('{não é json')).status).toBe(400);
     expect((await pedirLogin({ email: 'ana@exemplo.test' })).status).toBe(400);
     expect((await pedirLogin({ email: 1, senha: 2 })).status).toBe(400);
+    expect((await pedirLogin({ email: '', senha: '' })).status).toBe(400);
+    expect((await pedirLogin({ email: 'ana@exemplo.test', senha: 'x'.repeat(201) })).status).toBe(400);
   });
 });
 
