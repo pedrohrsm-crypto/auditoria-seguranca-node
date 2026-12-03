@@ -6,7 +6,7 @@
 ## Execução (1/2)
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
-| #5 | base-app | Frente · auditoria-seguranca-node · base-app | 2026-12-03 | — |
+| #5 | base-app | `session_016M95sffovX6RQXmvUqecJU` | 2026-12-03 | — |
 
 ## Integração (0/2)
 | Issue | Frente | PR | CI | pm-revisor |
