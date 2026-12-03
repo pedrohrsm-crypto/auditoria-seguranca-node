@@ -6,7 +6,7 @@
 ## Execução (1/2)
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
-| #5 | base-app | `session_016M95sffovX6RQXmvUqecJU` | 2026-12-03 | — |
+| #6 | falhas-plantadas | `session_016M95sbr9uzoTaw3hmmN4ki` | 2026-12-03 | — |
 
 ## Integração (0/2)
 | Issue | Frente | PR | CI | pm-revisor |
@@ -15,7 +15,6 @@
 ## Pronta para começar
 | Issue | Frente | Depende de | Sprint |
 |---|---|---|---|
-| #6 | falhas-plantadas | #5 | S49 |
 | #7 | relatorio-auditoria | #6 | S50 |
 | #8 | corrige-acesso | #6 | S50 |
 | #9 | corrige-webhook-injecao | #6 | S50 |
@@ -26,6 +25,7 @@
 | Issue | Frente | PR | Integrada em |
 |---|---|---|---|
 | — | base do repositório (PM) | commit `296b10c` | 2026-12-03 |
+| #5 | base-app | #12 (pm-revisor: aprovar; 19 testes; CI verde) | 2026-12-03 (`40c779d`) |
 
 ## Riscos e decisões abertos
 - Decisões: #1 (D-01 modo duplo), #2 (D-02 stack)
