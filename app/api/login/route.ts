@@ -4,7 +4,7 @@ import { autenticar } from '../../../lib/usuarios';
 
 const TAMANHO_MAXIMO = 200;
 
-// Sem limite de tentativas, de propósito: será documentado como F-06 pela frente `falhas-plantadas`.
+/** Login por e-mail e senha. Emite o cookie de sessão. */
 export async function POST(req: Request): Promise<NextResponse> {
   let corpo: unknown;
   try {
@@ -24,7 +24,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json({ erro: 'Informe e-mail e senha.' }, { status: 400 });
   }
 
-  const sessao = await autenticar(email, senha);
+  const sessao = await autenticar(email, senha); // FALHA PLANTADA F-06 — ver docs/falhas/F-06.md
   if (!sessao) {
     return NextResponse.json({ erro: 'E-mail ou senha inválidos.' }, { status: 401 });
   }

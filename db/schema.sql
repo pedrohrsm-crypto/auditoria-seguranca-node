@@ -1,6 +1,7 @@
 -- Schema do Entrega Demo (SQLite). Recriado por `npm run db:reset`: apaga e cria tudo de novo.
 PRAGMA foreign_keys = OFF;
 
+DROP TABLE IF EXISTS pagamentos;
 DROP TABLE IF EXISTS eventos_webhook;
 DROP TABLE IF EXISTS itens_pedido;
 DROP TABLE IF EXISTS pedidos;
@@ -57,3 +58,15 @@ CREATE TABLE eventos_webhook (
   id           TEXT PRIMARY KEY,
   recebido_em  TEXT NOT NULL
 );
+
+-- Um registro por evento de pagamento processado pelo webhook (`app/api/webhooks/pagamento`).
+-- Sem UNIQUE em evento_id de propósito: a idempotência é a falha F-04 (ver docs/falhas/F-04.md).
+CREATE TABLE pagamentos (
+  id              INTEGER PRIMARY KEY,
+  pedido_id       INTEGER NOT NULL REFERENCES pedidos(id),
+  evento_id       TEXT    NOT NULL,
+  valor_centavos  INTEGER NOT NULL CHECK (valor_centavos >= 0),
+  recebido_em     TEXT    NOT NULL
+);
+
+CREATE INDEX idx_pagamentos_pedido ON pagamentos(pedido_id);

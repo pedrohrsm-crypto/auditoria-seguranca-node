@@ -27,7 +27,9 @@ export default async function LayoutRaiz({ children }: { children: ReactNode }) 
             </Link>
             <nav className="menu" aria-label="Principal">
               <Link href="/cardapio">Cardápio</Link>
+              <Link href="/checkout">Fazer pedido</Link>
               <Link href="/pedidos">Meus pedidos</Link>
+              {sessao?.papel === 'admin' ? <Link href="/admin">Administração</Link> : null}
               {sessao ? (
                 <>
                   <span className="usuario">{sessao.nome}</span>
