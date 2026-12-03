@@ -63,4 +63,5 @@ bancada); sprint = semana ISO, registrada em `docs/sprints/AAAA-Sss.md` e no mil
 - Quadro em `docs/BOARD.md` e milestones, não no GitHub Projects: a API GraphQL é recusada na bancada.
 - Relatório de sprint no próprio repositório (`docs/sprints/`), não no framework: o PM não escreve no framework neste programa (brief do Maestro, 03-Dez-2026).
 - Sem rodada da skill `analise`: a matriz SEG é aplicada como checklist pela frente de auditoria (`docs/auditoria/CHECKLIST-SEG.md`).
-- Primeiro commit direto na `main` (repositório vazio não aceita PR); daí em diante, só por PR.
+- Primeiro commit direto na `main` (repositório vazio não aceita PR); daí em diante, código só por PR.
+- Registros de gestão do PM (`docs/BOARD.md`, `docs/sprints/`, `docs/GESTAO.md`, `docs/CRONOGRAMA.md`) vão direto na `main` pelo PM, com commit `docs(gestao): …`: não tocam código nem CI.

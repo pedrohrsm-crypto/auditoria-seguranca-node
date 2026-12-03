@@ -1,0 +1,32 @@
+# Quadro — auditoria-seguranca-node
+
+> Atualizado pelo PM a cada mudança de coluna. **Atualizado em:** 2026-12-03 · WIP execução ≤ 2 (D5) · integração ≤ 2
+> Milestones: [S49](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/1) · [S50](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/2) · [S51](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/3)
+
+## Execução (1/2)
+| Issue | Frente | Sessão | Desde | PR |
+|---|---|---|---|---|
+| #5 | base-app | Frente · auditoria-seguranca-node · base-app | 2026-12-03 | — |
+
+## Integração (0/2)
+| Issue | Frente | PR | CI | pm-revisor |
+|---|---|---|---|---|
+
+## Pronta para começar
+| Issue | Frente | Depende de | Sprint |
+|---|---|---|---|
+| #6 | falhas-plantadas | #5 | S49 |
+| #7 | relatorio-auditoria | #6 | S50 |
+| #8 | corrige-acesso | #6 | S50 |
+| #9 | corrige-webhook-injecao | #6 | S50 |
+| #10 | corrige-segredo-login-dep | #8, #9 | S50 |
+| #11 | readme-demo (`data-fixa` 17-Dez) | #7, #10 | S51 |
+
+## Concluída
+| Issue | Frente | PR | Integrada em |
+|---|---|---|---|
+| — | base do repositório (PM) | commit `296b10c` | 2026-12-03 |
+
+## Riscos e decisões abertos
+- Decisões: #1 (D-01 modo duplo), #2 (D-02 stack)
+- Riscos: #3 (R-01, exposição 6), #4 (R-02, exposição 6)
