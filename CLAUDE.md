@@ -10,7 +10,7 @@ com testes que provam a falha antes e depois. Roda **só local**, com banco SQLi
 - Nenhuma chave, token ou senha real em arquivo, commit, PR ou README. O "segredo no front" é um valor
   **falso** (`demo_falso_...`). Configuração vai em `.env.example`; todo adaptador externo tem modo simulado.
 - Nenhum dado pessoal real: o seed usa nomes e e-mails fictícios em `@exemplo.test`.
-- Nenhum identificador de modelo de IA em código, README, docs, título de PR ou texto livre. **Exceção:** as linhas de atribuição que o sistema indica nos commits (`Co-Authored-By: Claude …`, `Claude-Session: …`) e no corpo do PR são permitidas (decisão do Maestro dos MVPs, 03-Dez-2026, conforme o brief do programa). Não se reescreve histórico por causa delas.
+- Nenhum identificador de modelo de IA em lugar nenhum (código, README, docs, assunto e corpo de commit, título de PR, issue, comentário). **Exceção:** as linhas de atribuição que o sistema indica nos commits (`Co-Authored-By: Claude …`, `Claude-Session: …`) e no corpo do PR são permitidas (decisão do Maestro dos MVPs, 03-Dez-2026, conforme o brief do programa; issue #14). Não se reescreve histórico por causa delas.
 
 ## Idioma
 - Português do Brasil em código, commits, documentos e interface. Nunca variantes europeias.
