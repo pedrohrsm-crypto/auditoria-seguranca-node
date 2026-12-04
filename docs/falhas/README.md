@@ -4,12 +4,13 @@
 > Não use este código em produção. Pela decisão D-01 (#1), cada falha fica no modo `APP_MODO=vulneravel` e a
 > correção acrescenta o caminho do modo `seguro`. **Ressalva:** a F-07 é a exceção da D-01 — dependência não
 > alterna por modo; ela existe nos dois modos até a correção, e o estado vulnerável fica na tag `v0.1-vulneravel`.
-> Até as frentes `corrige-*` integrarem, F-01 a F-06 também existem nos dois modos (só o caminho vulnerável foi plantado).
+> Até as frentes `corrige-*` integrarem, F-03 a F-06 também existem nos dois modos (só o caminho vulnerável foi plantado);
+> F-01 e F-02 já têm o caminho `seguro` (frente `corrige-acesso`).
 
 | ID | Falha | Classe (OWASP Top 10 2021) | Item da checklist SEG | Onde (preenchido pela frente) | Correção (PR) |
 |---|---|---|---|---|---|
-| F-01 | Cliente lê o pedido de outro cliente trocando o id na URL (IDOR) | A01 Quebra de controle de acesso | SEG-C-01 | `lib/acesso.ts:13` (rotas: `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) — [F-01.md](F-01.md) | |
-| F-02 | Rota de administração sem verificação de papel | A01 Quebra de controle de acesso | SEG-C-02 | `lib/acesso.ts:18` (rotas: `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:14`) — [F-02.md](F-02.md) | |
+| F-01 | Cliente lê o pedido de outro cliente trocando o id na URL (IDOR) | A01 Quebra de controle de acesso | SEG-C-01 | `lib/acesso.ts:19` (rotas: `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) — [F-01.md](F-01.md) | [PR #17](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/17) (modo `seguro`) |
+| F-02 | Rota de administração sem verificação de papel | A01 Quebra de controle de acesso | SEG-C-02 | `lib/acesso.ts:27` (rotas: `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:15`) — [F-02.md](F-02.md) | [PR #17](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/17) (modo `seguro`) |
 | F-03 | "Chave" de pagamento exposta no bundle do navegador (`NEXT_PUBLIC_`) — valor **falso** | A02 Falhas criptográficas / exposição de segredo | SEG-C-05 | `app/checkout/form-checkout.tsx:9` — [F-03.md](F-03.md) | |
 | F-04 | Webhook de pagamento aceita evento sem assinatura (e sem idempotência) | A08 Falhas de integridade | SEG-C-06 | `app/api/webhooks/pagamento/route.ts:21`, `lib/pagamentos.ts:40` — [F-04.md](F-04.md) | |
 | F-05 | Injeção de SQL na busca do cardápio | A03 Injeção | SEG-C-04 | `lib/cardapio.ts:33` — [F-05.md](F-05.md) | |

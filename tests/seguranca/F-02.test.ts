@@ -5,7 +5,7 @@ import { GET as listarAdmin } from '../../app/api/admin/pedidos/route';
 import { obterDb } from '../../lib/db';
 import { modoSeguro } from '../../lib/modo';
 import { prepararBancoTemporario } from '../banco-temporario';
-import { ANA, comParams, cookieDe, ligarModoVulneravel } from './apoio';
+import { ADMIN, ANA, BRUNO, comParams, cookieDe, ligarModoSeguro, ligarModoVulneravel } from './apoio';
 
 let limpar: () => void;
 let restaurarModo: () => void;
@@ -54,6 +54,64 @@ describe('F-02 — modo vulneravel: a falha existe', () => {
   });
 
   it('a falha é de papel, não de autenticação: sem sessão continua 401', async () => {
+    expect(listarAdmin(new Request('http://127.0.0.1/api/admin/pedidos')).status).toBe(401);
+  });
+});
+
+describe('F-02 — modo seguro: a falha é bloqueada', () => {
+  let voltarAoVulneravel: () => void;
+
+  beforeAll(() => {
+    voltarAoVulneravel = ligarModoSeguro();
+  });
+
+  afterAll(() => {
+    voltarAoVulneravel();
+  });
+
+  function pedirCancelamento(id: string, cookie: string): Promise<Response> {
+    return cancelar(
+      new Request(`http://127.0.0.1/api/admin/pedidos/${id}/cancelar`, { method: 'POST', headers: { cookie } }),
+      comParams({ id }),
+    );
+  }
+
+  it('roda no modo seguro', () => {
+    expect(modoSeguro()).toBe(true);
+  });
+
+  it('logada como Ana (cliente), GET /api/admin/pedidos devolve 403 sem a lista', async () => {
+    const resposta = listarAdmin(new Request('http://127.0.0.1/api/admin/pedidos', { headers: { cookie: cookieDe(ANA) } }));
+    expect(resposta.status).toBe(403);
+    const texto = await resposta.text();
+    expect(texto).not.toContain('@exemplo.test');
+  });
+
+  it('logado como Bruno (cliente), cancelar o pedido 1 da Ana devolve 403 e o pedido continua pago', async () => {
+    expect(statusDoPedido(1)).toBe('pago');
+    const resposta = await pedirCancelamento('1', cookieDe(BRUNO));
+    expect(resposta.status).toBe(403);
+    expect(statusDoPedido(1)).toBe('pago');
+  });
+
+  it('nem o próprio pedido o cliente cancela pela rota de admin: Ana, pedido 2, 403', async () => {
+    expect(statusDoPedido(2)).toBe('aguardando_pagamento');
+    expect((await pedirCancelamento('2', cookieDe(ANA))).status).toBe(403);
+    expect(statusDoPedido(2)).toBe('aguardando_pagamento');
+  });
+
+  it('o admin lista todos os pedidos (200) e cancela o pedido 2 (200, fica cancelado)', async () => {
+    const lista = listarAdmin(new Request('http://127.0.0.1/api/admin/pedidos', { headers: { cookie: cookieDe(ADMIN) } }));
+    expect(lista.status).toBe(200);
+    const { pedidos } = (await lista.json()) as { pedidos: { id: number }[] };
+    expect(pedidos.map((p) => p.id).sort()).toEqual([1, 2, 3, 4]);
+
+    const resposta = await pedirCancelamento('2', cookieDe(ADMIN));
+    expect(resposta.status).toBe(200);
+    expect(statusDoPedido(2)).toBe('cancelado');
+  });
+
+  it('sem sessão continua 401', async () => {
     expect(listarAdmin(new Request('http://127.0.0.1/api/admin/pedidos')).status).toBe(401);
   });
 });
