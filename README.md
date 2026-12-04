@@ -62,11 +62,11 @@ passo a passo, com a saída medida, está em `docs/falhas/F-0N.md`. Todos os com
 |---|---|---|---|---|---|
 | [F-01](docs/falhas/F-01.md) | Cliente lê pedido de outro (IDOR) | Média 6,5 | `lib/acesso.ts` | [PR #17](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/17) | Logada como Ana, abra `/pedidos/3` (é do Bruno) ou `curl -b ana.txt /api/pedidos/3` |
 | [F-02](docs/falhas/F-02.md) | Administração sem verificação de papel | Alta 7,1 | `lib/acesso.ts` | [PR #17](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/17) | Como Ana, abra `/admin` ou `curl -b ana.txt /api/admin/pedidos` |
-| [F-03](docs/falhas/F-03.md) | "Chave" de pagamento (falsa) no JS do navegador | Alta 7,5 | `app/checkout/form-checkout.tsx` | <<PR_F03>> | Procure `demo_falso_pk_` nos JS de `/_next/static` que `/checkout` carrega |
+| [F-03](docs/falhas/F-03.md) | "Chave" de pagamento (falsa) no JS do navegador | Alta 7,5 | `app/checkout/form-checkout.tsx` | [PR #20](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/20) | Procure `demo_falso_pk_` nos JS de `/_next/static` que `/checkout` carrega |
 | [F-04](docs/falhas/F-04.md) | Webhook de pagamento sem assinatura nem idempotência | Alta 7,5 | `app/api/webhooks/pagamento/route.ts`, `lib/pagamentos.ts` | [PR #19](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/19) | `curl -d '{"evento_id":"e1","pedido_id":2,"status":"pago"}' /api/webhooks/pagamento`, duas vezes |
 | [F-05](docs/falhas/F-05.md) | Injeção de SQL na busca do cardápio | Alta 7,5 | `lib/cardapio.ts` | [PR #19](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/19) | Busca com `' UNION SELECT id, 0, email, senha_hash, 1 FROM usuarios --` |
-| [F-06](docs/falhas/F-06.md) | Login sem limite de tentativas | Alta 7,4 | `app/api/login/route.ts` | <<PR_F06>> | 30 `POST /api/login` com senha errada: 30 × 401, nenhum 429 |
-| [F-07](docs/falhas/F-07.md) | Dependência vulnerável (`jsonwebtoken@8.5.1`) | Média 4,8 | `package.json` | <<PR_F07>> | `npm audit --omit=dev` no estado `estado/v0.1-vulneravel` |
+| [F-06](docs/falhas/F-06.md) | Login sem limite de tentativas | Alta 7,4 | `app/api/login/route.ts` | [PR #20](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/20) | 30 `POST /api/login` com senha errada: 30 × 401, nenhum 429 |
+| [F-07](docs/falhas/F-07.md) | Dependência vulnerável (`jsonwebtoken@8.5.1`) | Média 4,8 | `package.json` | [PR #20](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/pull/20) | `npm audit --omit=dev` no estado `estado/v0.1-vulneravel` |
 
 **Estado vulnerável completo (F-01 a F-07):** branch
 [`estado/v0.1-vulneravel`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/tree/estado/v0.1-vulneravel)
@@ -84,10 +84,23 @@ npm run auditoria
 ```
 
 Roda as provas de `tests/seguranca/` (Vitest) e imprime, por falha, o estado do controle em cada modo. Saída colada
-abaixo, medida em <<DATA>> sobre a `main` `<<SHA>>`:
+abaixo, medida em 2026-12-04 09:30 UTC sobre a `main` `9b354ff`:
 
 ```text
-<<PLACAR>>
+Placar da auditoria (SEG-C-14) — 2026-12-04T09:30:31.469Z · Node v22.23.5
+Provas: tests/seguranca (descobertas pelo nome do describe) · catálogo: docs/falhas/README.md
+
+ID   · controle · modo vulnerável · modo seguro · nota
+-----·----------·-----------------·-------------·---------------------------------------------------------------------------
+F-01 · SEG-C-01 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 6/6
+F-02 · SEG-C-02 · FALHA           · PASS        · testes vulnerável 4/4 · seguro 6/6
+F-03 · SEG-C-05 · FALHA           · PASS        · testes vulnerável 1/1 · seguro 5/5
+F-04 · SEG-C-06 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 11/11
+F-05 · SEG-C-04 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 5/5
+F-06 · SEG-C-07 · FALHA           · PASS        · testes vulnerável 2/2 · seguro 10/10
+F-07 · SEG-C-09 · PASS            · PASS        · npm audit --omit=dev: 0 crítica(s), 0 alta(s); não alterna por modo (D-01)
+
+Modo vulnerável: 6 FALHA · 1 PASS | Modo seguro: 7 PASS · 0 FALHA · 0 não implementado
 ```
 
 Leitura: `FALHA` no modo vulnerável é o esperado (a falha existe e está provada); no modo seguro, `PASS` é o bloqueio
@@ -115,9 +128,11 @@ provado. O relatório completo — achados, gravidade, correção recomendada e 
 
 ## O que ficaria para a versão completa
 
-- **CSP aplicada** (hoje só os cabeçalhos básicos), mais `Strict-Transport-Security` e cookie `secure` sob HTTPS.
+- **CSP aplicada** (a N-01 está só parcialmente corrigida: os cabeçalhos básicos entraram pelo PR #20, a CSP não), mais `Strict-Transport-Security` e cookie `secure` sob HTTPS.
 - **MFA no painel de administração.**
-- **Limite de tentativas distribuído** (o atual é em memória, por processo) e limite também no webhook.
+- **Limite de tentativas distribuído** (ex.: Redis). O limitador do PR #20 é em memória, por processo; uma versão
+  completa também confiaria no IP do cliente só atrás de proxy conhecido (hoje o IP pode ser forjado), trataria o
+  mapa cheio — que falha fechado e pode bloquear todos por 15 min sob inundação, com poda O(n) — e limitaria o webhook.
 - **SAST e DAST no CI** (hoje o CI roda lint, typecheck, testes, build, e2e e `npm audit` de produção).
 - **Postgres com RLS**, para a autorização valer também no banco e não só em `lib/acesso.ts`.
 - **Logs com redação** de dado pessoal e trilha de auditoria das ações do admin.
