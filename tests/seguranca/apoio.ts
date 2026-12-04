@@ -27,3 +27,16 @@ export function ligarModoVulneravel(): () => void {
     else process.env.SESSAO_SEGREDO = anterior.segredo;
   };
 }
+
+/** Liga o modo `seguro` (D-01) e o segredo de sessão de teste; devolve a função que restaura. */
+export function ligarModoSeguro(): () => void {
+  const anterior = { modo: process.env.APP_MODO, segredo: process.env.SESSAO_SEGREDO };
+  process.env.APP_MODO = 'seguro';
+  process.env.SESSAO_SEGREDO = 'demo_falso_somente_teste';
+  return () => {
+    if (anterior.modo === undefined) delete process.env.APP_MODO;
+    else process.env.APP_MODO = anterior.modo;
+    if (anterior.segredo === undefined) delete process.env.SESSAO_SEGREDO;
+    else process.env.SESSAO_SEGREDO = anterior.segredo;
+  };
+}
