@@ -6,7 +6,7 @@
 | Campo | Valor |
 |---|---|
 | Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:28 UTC) |
-| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `5f3529f`, mesclada nesta branch |
+| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA — **exceto 3 permalinks de código de correção, que apontam para o `1d59747`** (merge do PR #17: `lib/acesso.ts:15-19`, `lib/acesso.ts:24-27` e `app/admin/page.tsx:15`, seções 4.1 e 4.2) —, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `5f3529f`, mesclada nesta branch |
 | Modo | `APP_MODO=vulneravel` (caminho das falhas) no `129fb88`; o caminho `seguro` só é medido pelo placar, na `main` `5f3529f` (F-01, F-02, F-04 e F-05) |
 | Bancada | Node 22.23.5, npm 11.19.0, Linux; `next dev` e `next build` + `next start` locais |
 | Auditor | frente `relatorio-auditoria` (#7) |
@@ -44,7 +44,8 @@ custam poucas linhas e devem entrar junto das correções.
   `scripts/auditoria.ts` e o script `auditoria` do `package.json`.
 - **Checklist:** os 14 controles da `CHECKLIST-SEG.md` foram aplicados um a um (seção 5).
 - **Prova:** cada achado tem um teste (`tests/seguranca/F-0N.test.ts`) ou um comando com a saída medida nesta data.
-  Cada `arquivo:linha` é um permalink para o `129fb88`, conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
+  Cada `arquivo:linha` é um permalink para o `129fb88` (exceto os 3 de código de correção do PR #17, que apontam
+  para o `1d59747`, seções 4.1 e 4.2), conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
   em 2026-12-04 08:45 UTC. O que não existe nesse SHA é citado pelo símbolo ou pela chave.
 - **Gravidade:** vetor CVSS 3.1 base, com a justificativa numa linha; a faixa (Crítica ≥ 9,0; Alta 7,0–8,9;
   Média 4,0–6,9; Baixa 0,1–3,9) vem da nota. Onde o pagamento é simulado, avaliei o impacto **como se o provedor
@@ -161,6 +162,14 @@ Num caso real, **trocar a chave no provedor** é obrigatório: a antiga ficou em
 
 ### 4.4 F-04 — correção (o modo seguro entrou pelo PR #19; prova: `F-04 — modo seguro` 11/11 no placar)
 
+> **Recomendação original, não o código integrado.** O trecho abaixo é o que esta auditoria recomendou (HMAC do corpo
+> + `UNIQUE`). O PR #19 implementou de outro jeito: cabeçalho `x-assinatura: t=<unix>,v1=<hex>`, com o HMAC sobre
+> `"<t>.<corpo>"`, janela de 5 minutos e reserva do evento em `eventos_webhook` — ver
+> [`lib/webhook.ts` no merge 0ca4693](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/0ca4693/lib/webhook.ts).
+> **Não há `UNIQUE` em `pagamentos.evento_id`** (de propósito no schema; ver o permalink abaixo): a idempotência vem só
+> da reserva em `eventos_webhook`, e outro `evento_id` assinado para pedido já pago ainda grava um segundo pagamento
+> (fica para a versão completa).
+
 ```ts
 // app/api/webhooks/pagamento/route.ts — antes do JSON.parse
 const recebida = Buffer.from(req.headers.get('x-assinatura') ?? '', 'hex');
@@ -175,7 +184,7 @@ const reservado = db
 if (reservado.changes === 0) return 'evento_repetido'; // 200 sem efeito
 ```
 
-E `UNIQUE` em `pagamentos.evento_id` como segunda barreira ([`db/schema.sql:64`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/db/schema.sql#L64)).
+Recomendado também: `UNIQUE` em `pagamentos.evento_id` como segunda barreira (coluna em [`db/schema.sql:67`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/0ca4693/db/schema.sql#L67), sem `UNIQUE` no merge 0ca4693).
 
 ### 4.5 F-05 — correção (o modo seguro entrou pelo PR #19; prova: `F-05 — modo seguro` 5/5 no placar)
 
@@ -323,7 +332,7 @@ Resumo: **1 alta** de produção, só no `jsonwebtoken` (F-07). Nenhuma crítica
 ## 6. Placar reexecutável (`npm run auditoria`, SEG-C-14)
 
 `scripts/auditoria.ts` roda as provas de `tests/seguranca/` com o Vitest (relatório JSON), descobre cada teste
-**pelo nome** do primeiro `describe` — o ID `F-0N` e o modo (`modo vulneravel` ou `modo seguro`) — e lê o controle
+**pelo nome** do primeiro `describe` — o ID (`F-0N` das plantadas ou `N-0N` das não plantadas) e o modo (`modo vulneravel` ou `modo seguro`) — e lê o controle
 SEG-C na tabela de `docs/falhas/README.md`. Não há lista fixa: um `describe('F-0N — modo seguro: …')` acrescentado
 por uma frente `corrige-*` entra sozinho. A F-07, que não alterna por modo (D-01), é medida pelo
 `npm audit --omit=dev`.
@@ -336,6 +345,7 @@ Leitura de cada célula (estado do **controle** naquele modo):
 | vulnerável | `ERRO` | a prova do vulnerável quebrou — o placar sai com código 1 |
 | seguro | `PASS` / `FALHA` | os testes `modo seguro` passaram / algum falhou |
 | seguro | `não implementado` | ainda não há teste `modo seguro` para a falha |
+| vulnerável · seguro | `FALHA` · `não implementado` | o caso "vulnerável · não implementado": a falha está provada e ainda não existe caminho seguro (retrato de F-03 e F-06 antes das correções) |
 | qualquer | `não medido` | sem teste e sem medição alternativa (ex.: `npm audit` sem rede) |
 
 Sai com 0 quando mediu (mesmo com `FALHA`, que é o retrato atual) e com 1 quando a medição falhou (Vitest sem
