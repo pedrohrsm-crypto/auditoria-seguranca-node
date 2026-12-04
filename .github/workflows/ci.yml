@@ -57,6 +57,11 @@ jobs:
         if: env.SEM_APP != '1'
         run: npm test
 
+      # Retrato SEG-C-14: falha só se a medição quebrar, não por FALHA no placar (ver docs/auditoria/RELATORIO.md §6).
+      - name: Placar de auditoria
+        if: env.SEM_APP != '1'
+        run: npm run auditoria
+
       - name: Build
         if: env.SEM_APP != '1'
         run: npm run build
