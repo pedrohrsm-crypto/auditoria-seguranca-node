@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { podeAdministrar } from '../../lib/acesso';
 import { listarTodosPedidos } from '../../lib/pedidos';
 import { sessaoDaPagina } from '../../lib/sessao-pagina';
@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: 'Administração — Entrega Demo' };
 export default async function PaginaAdmin() {
   const sessao = await sessaoDaPagina();
   if (!sessao) redirect('/login');
-  if (!podeAdministrar(sessao)) notFound();
+  // Cliente sem o papel admin volta para a própria lista (modo seguro, F-02); a regra é de `podeAdministrar`.
+  if (!podeAdministrar(sessao)) redirect('/pedidos');
   const pedidos = listarTodosPedidos();
 
   return (
