@@ -6,8 +6,8 @@
 ## Execução (2/2)
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
-| #7 | relatorio-auditoria | `session_016M95sfmHq5wGocx8mcmPMf` | 2026-12-04 | — |
-| #8 | corrige-acesso | `session_016M95sd4mU78MPY3rqGd1Ej` | 2026-12-04 | — |
+| #7 | relatorio-auditoria | `session_016M95sfmHq5wGocx8mcmPMf` | 2026-12-04 | #18 aberto; avisado para mesclar a main (linhas de `lib/acesso.ts` mudaram) |
+| #9 | corrige-webhook-injecao | `session_016M95seJit5AZwe3rnGF7cm` | 2026-12-04 | — |
 
 ## Integração (0/2)
 | Issue | Frente | PR | CI | pm-revisor |
@@ -16,7 +16,6 @@
 ## Pronta para começar
 | Issue | Frente | Depende de | Sprint |
 |---|---|---|---|
-| #9 | corrige-webhook-injecao | #6 | S50 |
 | #10 | corrige-segredo-login-dep | #8, #9 | S50 |
 | #11 | readme-demo (`data-fixa` 17-Dez) | #7, #10 | S51 |
 
@@ -27,7 +26,11 @@
 | #5 | base-app | #12 (pm-revisor: aprovar; 19 testes; CI verde) | 2026-12-03 (`40c779d`) |
 | — | D-03 (PM) | #13 (aprovar) | 2026-12-03 (`3e29ace`) |
 | #6 | falhas-plantadas | #15 (1 devolução; depois aprovar; 45 testes) | 2026-12-04 (`129fb88`) — **M1 atingido**; estado preservado em `estado/v0.1-vulneravel` |
+| #8 | corrige-acesso | #17 (aprovar de primeira; 65 testes; security-review rodada) | 2026-12-04 (`1d59747`) |
 
 ## Riscos e decisões abertos
 - Decisões: #1 (D-01 modo duplo), #2 (D-02 stack), #14 (D-03 linhas de atribuição, fechada)
 - Riscos: #3 (R-01, exposição 6), #4 (R-02, exposição 6)
+
+## Fora do fluxo
+- PR #16 (`.claude/settings.json`, amplia permissões de commit/push/`gh api`), aberto por outra sessão em 2026-12-04: **não integrado pelo PM** — mudança de permissão fica para o dono confirmar e integrar.
