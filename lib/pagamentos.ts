@@ -1,4 +1,5 @@
 import { obterDb } from './db';
+import { modoSeguro } from './modo';
 
 /**
  * Adaptador de pagamento em MODO SIMULADO: nada sai da máquina, nenhum provedor real é chamado.
@@ -16,11 +17,12 @@ export function abrirCobrancaSimulada(pedidoId: number, chave: string | null): C
   return { modo: 'simulado', referencia: `sim_${pedidoId}`, status: 'aguardando_confirmacao' };
 }
 
-export type ResultadoConfirmacao = 'pago' | 'pedido_inexistente' | 'pedido_cancelado';
+export type ResultadoConfirmacao = 'pago' | 'pedido_inexistente' | 'pedido_cancelado' | 'evento_repetido';
 
 /**
  * Processa a confirmação de pagamento vinda do webhook: marca o pedido como `pago` e registra o pagamento.
- * Tudo numa transação; confere as linhas afetadas.
+ * Tudo numa transação; confere as linhas afetadas. No modo `seguro`, reserva o `evento_id` em `eventos_webhook`
+ * antes de mudar o pedido: evento já reservado devolve `evento_repetido` sem nenhum efeito (idempotência).
  */
 export function confirmarPagamento(eventoId: string, pedidoId: number, agora = new Date()): ResultadoConfirmacao {
   const db = obterDb();
@@ -30,6 +32,16 @@ export function confirmarPagamento(eventoId: string, pedidoId: number, agora = n
       | undefined;
     if (!pedido) return 'pedido_inexistente';
     if (pedido.status === 'cancelado') return 'pedido_cancelado';
+
+    if (modoSeguro()) {
+      const reservado = db
+        .prepare('INSERT INTO eventos_webhook (id, recebido_em) VALUES (?, ?) ON CONFLICT (id) DO NOTHING')
+        .run(eventoId, agora.toISOString());
+      if (reservado.changes === 0) return 'evento_repetido';
+      if (reservado.changes !== 1) {
+        throw new Error(`Reservar o evento ${eventoId}: ${reservado.changes} linhas afetadas, esperava 0 ou 1.`);
+      }
+    }
 
     const atualizado = db.prepare(`UPDATE pedidos SET status = 'pago' WHERE id = ?`).run(pedidoId);
     if (atualizado.changes !== 1) {

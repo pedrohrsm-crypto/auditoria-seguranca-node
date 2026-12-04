@@ -8,6 +8,7 @@ import { GET as getPratos } from '../app/api/pratos/route';
 import { POST as webhook } from '../app/api/webhooks/pagamento/route';
 import { obterDb } from '../lib/db';
 import { mesmaOrigem } from '../lib/origem';
+import { assinarCorpo } from '../lib/webhook';
 import { prepararBancoTemporario } from './banco-temporario';
 import { ADMIN, ANA, comParams, cookieDe } from './seguranca/apoio';
 
@@ -15,10 +16,14 @@ let limpar: () => void;
 
 beforeAll(async () => {
   process.env.SESSAO_SEGREDO = 'demo_falso_somente_teste';
+  process.env.WEBHOOK_SEGREDO = 'demo_falso_whsec_teste';
   limpar = await prepararBancoTemporario();
 });
 
-afterAll(() => limpar());
+afterAll(() => {
+  limpar();
+  delete process.env.WEBHOOK_SEGREDO;
+});
 
 function postarPedido(corpo: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> {
   return criarPedido(
@@ -35,12 +40,14 @@ function postarPedido(corpo: unknown, cabecalhos: Record<string, string> = {}): 
   );
 }
 
+/** Evento assinado como o do provedor (o modo padrão é o `seguro`, que exige `x-assinatura`; ver F-04). */
 function enviarEvento(corpo: unknown): Promise<Response> {
+  const corpoBruto = typeof corpo === 'string' ? corpo : JSON.stringify(corpo);
   return webhook(
     new Request('http://127.0.0.1/api/webhooks/pagamento', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo),
+      headers: { 'content-type': 'application/json', 'x-assinatura': assinarCorpo(corpoBruto, 'demo_falso_whsec_teste') },
+      body: corpoBruto,
     }),
   );
 }
