@@ -6,11 +6,13 @@
 | Campo | Valor |
 |---|---|
 | Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:28 UTC) |
-| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA — **exceto 3 permalinks de código de correção, que apontam para o `1d59747`** (merge do PR #17: `lib/acesso.ts:15-19`, `lib/acesso.ts:24-27` e `app/admin/page.tsx:15`, seções 4.1 e 4.2) —, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `9b354ff` (com os PRs #17, #19 e #20), mesclada nesta branch |
+| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA — **exceto 4 permalinks de código de correção**: 3 apontam para o `1d59747` (merge do PR #17: `lib/acesso.ts:15-19`, `lib/acesso.ts:24-27` e `app/admin/page.tsx:15`, seções 4.1 e 4.2) e 1 para o `0ca4693` (merge do PR #19: `lib/webhook.ts`, seção 4.4) —, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `9b354ff` (com os PRs #17, #19 e #20), mesclada nesta branch |
 | Modo | `APP_MODO=vulneravel` (caminho das falhas) no `129fb88`; o caminho `seguro` só é medido pelo placar, na `main` `9b354ff` (as 7 falhas: F-01 e F-02 pelo PR #17, F-04 e F-05 pelo #19, F-03, F-06 e F-07 pelo #20) |
 | Bancada | Node 22.23.5, npm 11.19.0, Linux; `next dev` e `next build` + `next start` locais |
 | Auditor | frente `relatorio-auditoria` (#7) |
 | Referências | `docs/auditoria/CHECKLIST-SEG.md` (SEG-C-01 a 14), OWASP Top 10 2021, CVSS 3.1 |
+
+Permalinks: 129fb88=34 · 1d59747=3 (correção F-01/F-02, PR #17) · 0ca4693=1 (correção F-04, PR #19)
 
 ## 1. Sumário executivo
 
@@ -47,8 +49,8 @@ no provedor.
   `scripts/auditoria.ts` e o script `auditoria` do `package.json`.
 - **Checklist:** os 14 controles da `CHECKLIST-SEG.md` foram aplicados um a um (seção 5).
 - **Prova:** cada achado tem um teste (`tests/seguranca/F-0N.test.ts`) ou um comando com a saída medida nesta data.
-  Cada `arquivo:linha` é um permalink para o `129fb88` (exceto os 3 de código de correção do PR #17, que apontam
-  para o `1d59747`, seções 4.1 e 4.2), conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
+  Cada `arquivo:linha` é um permalink para o `129fb88` (exceto os 4 de código de correção: 3 do PR #17, no
+  `1d59747`, seções 4.1 e 4.2, e 1 do PR #19, no `0ca4693`, seção 4.4), conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
   em 2026-12-04 08:45 UTC. O que não existe nesse SHA é citado pelo símbolo ou pela chave.
 - **Gravidade:** vetor CVSS 3.1 base, com a justificativa numa linha; a faixa (Crítica ≥ 9,0; Alta 7,0–8,9;
   Média 4,0–6,9; Baixa 0,1–3,9) vem da nota. Onde o pagamento é simulado, avaliei o impacto **como se o provedor
@@ -187,7 +189,7 @@ const reservado = db
 if (reservado.changes === 0) return 'evento_repetido'; // 200 sem efeito
 ```
 
-Recomendado também: `UNIQUE` em `pagamentos.evento_id` como segunda barreira (coluna em [`db/schema.sql:67`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/0ca4693/db/schema.sql#L67), sem `UNIQUE` no merge 0ca4693).
+Recomendado também: `UNIQUE` em `pagamentos.evento_id` como segunda barreira (coluna em [`db/schema.sql:67`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/db/schema.sql#L67); o arquivo é idêntico no `129fb88` e no `0ca4693`, e nos dois não há `UNIQUE` nessa coluna).
 
 ### 4.5 F-05 — correção (o modo seguro entrou pelo PR #19; prova: `F-05 — modo seguro` 5/5 no placar)
 
@@ -221,7 +223,7 @@ sem o e-mail completo no log (SEG-C-11).
 `npm install jsonwebtoken@^9.0.3` (a única versão corrigida que o npm oferece), revisar `lib/sessao.ts` contra as
 mudanças da v9 e manter `algorithms: ['HS256']` no `verify`. Ligar `npm audit --omit=dev --audit-level=high` no CI
 (o placar já mede: a linha F-07 vira PASS quando o audit de produção zera altas e críticas). Preservar o estado
-vulnerável na tag `v0.1-vulneravel` antes (exceção da D-01).
+vulnerável na branch `estado/v0.1-vulneravel` antes (exceção da D-01).
 
 ### 4.8 N-01 — cabeçalhos ausentes (SEG-C-10) · não plantado
 
