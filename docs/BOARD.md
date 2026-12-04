@@ -6,7 +6,7 @@
 ## Execução (2/2)
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
-| #7 | relatorio-auditoria | `session_016M95sfmHq5wGocx8mcmPMf` | 2026-12-04 | #18 devolvido em 2026-12-04 (placar não descobre N-0N; citações → permalinks em `129fb88`) |
+| #11 | readme-demo | `session_016M95sfH9ewxkfJk9Jgnf5L` | 2026-12-04 | — (finaliza após a #10) |
 | #10 | corrige-segredo-login-dep | `session_016M95sfB1KaQzJBdjJc5N6R` | 2026-12-04 | — |
 
 ## Integração (0/2)
@@ -16,7 +16,6 @@
 ## Pronta para começar
 | Issue | Frente | Depende de | Sprint |
 |---|---|---|---|
-| #11 | readme-demo (`data-fixa` 17-Dez) | #7, #10 | S51 |
 
 ## Concluída
 | Issue | Frente | PR | Integrada em |
@@ -27,6 +26,7 @@
 | #6 | falhas-plantadas | #15 (1 devolução; depois aprovar; 45 testes) | 2026-12-04 (`129fb88`) — **M1 atingido**; estado preservado em `estado/v0.1-vulneravel` |
 | #8 | corrige-acesso | #17 (aprovar de primeira; 65 testes; security-review rodada) | 2026-12-04 (`1d59747`) |
 | #9 | corrige-webhook-injecao | #19 (aprovar de primeira; 81 testes) | 2026-12-04 (`0ca4693`) |
+| #7 | relatorio-auditoria | #18 (1 devolução; depois aprovar; 37 permalinks em `129fb88`/`1d59747`) | 2026-12-04 (`76ec888`) |
 
 ## Riscos e decisões abertos
 - Decisões: #1 (D-01 modo duplo), #2 (D-02 stack), #14 (D-03 linhas de atribuição, fechada)
