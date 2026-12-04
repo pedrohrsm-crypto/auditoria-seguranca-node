@@ -17,12 +17,15 @@ let limpar: () => void;
 beforeAll(async () => {
   process.env.SESSAO_SEGREDO = 'demo_falso_somente_teste';
   process.env.WEBHOOK_SEGREDO = 'demo_falso_whsec_teste';
+  // Modo padrão (`seguro`): a chave da cobrança vem do servidor, não do navegador (ver F-03).
+  process.env.PAGAMENTOS_CHAVE = 'demo_falso_pk_teste';
   limpar = await prepararBancoTemporario();
 });
 
 afterAll(() => {
   limpar();
   delete process.env.WEBHOOK_SEGREDO;
+  delete process.env.PAGAMENTOS_CHAVE;
 });
 
 function postarPedido(corpo: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> {
@@ -32,7 +35,6 @@ function postarPedido(corpo: unknown, cabecalhos: Record<string, string> = {}): 
       headers: {
         'content-type': 'application/json',
         cookie: cookieDe(ANA),
-        'x-pagamentos-chave': 'demo_falso_pk_teste',
         ...cabecalhos,
       },
       body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo),
@@ -77,11 +79,13 @@ describe('POST /api/pedidos (checkout)', () => {
     expect(dono.usuario_id).toBe(ANA.id);
   });
 
-  it('recusa sem sessão (401), de outra origem (403) e sem a chave de pagamentos (400)', async () => {
+  it('recusa sem sessão (401), de outra origem (403) e sem a chave de pagamentos no servidor (500)', async () => {
     const corpo = { itens: [{ prato_id: 1, quantidade: 1 }], endereco: ENDERECO };
     expect((await postarPedido(corpo, { cookie: '' })).status).toBe(401);
     expect((await postarPedido(corpo, { 'sec-fetch-site': 'cross-site' })).status).toBe(403);
-    expect((await postarPedido(corpo, { 'x-pagamentos-chave': '' })).status).toBe(400);
+    delete process.env.PAGAMENTOS_CHAVE;
+    expect((await postarPedido(corpo, { 'x-pagamentos-chave': 'demo_falso_pk_teste' })).status).toBe(500);
+    process.env.PAGAMENTOS_CHAVE = 'demo_falso_pk_teste';
   });
 
   it('valida itens e endereço (400) e não grava nada', async () => {

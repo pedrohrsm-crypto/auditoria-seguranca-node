@@ -35,10 +35,15 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-teste/vulneravel/types/**/*.ts",
+    ".next-teste/vulneravel/dev/types/**/*.ts",
+    ".next-teste/seguro/types/**/*.ts",
+    ".next-teste/seguro/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    ".next"
+    ".next",
+    ".next-teste"
   ]
 }

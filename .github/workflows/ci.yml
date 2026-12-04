@@ -39,6 +39,10 @@ jobs:
         if: env.SEM_APP != '1'
         run: npm ci
 
+      - name: Auditoria de dependências de produção (F-07, SEG-C-09)
+        if: env.SEM_APP != '1'
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint (saída vazia)
         if: env.SEM_APP != '1'
         run: |
