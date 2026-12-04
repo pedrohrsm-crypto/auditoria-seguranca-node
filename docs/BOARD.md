@@ -7,7 +7,7 @@
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
 | #11 | readme-demo | `session_016M95sfH9ewxkfJk9Jgnf5L` | 2026-12-04 | — (finaliza após a #10) |
-| #10 | corrige-segredo-login-dep | `session_016M95sfB1KaQzJBdjJc5N6R` | 2026-12-04 | — |
+| #10 | corrige-segredo-login-dep | `session_016M95sfB1KaQzJBdjJc5N6R` | 2026-12-04 | #20 devolvido em 2026-12-04 (limitador F-06: corrida e despejo de chave bloqueada) |
 
 ## Integração (0/2)
 | Issue | Frente | PR | CI | pm-revisor |
