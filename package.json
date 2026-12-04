@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "db:reset": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings db/reset.ts"
+    "db:reset": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings db/reset.ts",
+    "webhook:enviar": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings scripts/enviar-webhook.ts"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
