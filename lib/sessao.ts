@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken'; // FALHA PLANTADA F-07 — ver docs/falhas/F-07.md
+import jwt from 'jsonwebtoken'; // 9.x desde a correção da F-07 (docs/falhas/F-07.md); a 8.5.1 vive em estado/v0.1-vulneravel
 
 export const COOKIE_SESSAO = 'sessao';
 const DURACAO_SEGUNDOS = 8 * 60 * 60;
