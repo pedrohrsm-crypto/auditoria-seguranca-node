@@ -6,11 +6,13 @@
 | Campo | Valor |
 |---|---|
 | Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:28 UTC) |
-| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `5f3529f`, mesclada nesta branch |
-| Modo | `APP_MODO=vulneravel` (caminho das falhas) no `129fb88`; o caminho `seguro` só é medido pelo placar, na `main` `5f3529f` (F-01, F-02, F-04 e F-05) |
+| SHA auditado | **`129fb88`** — o app vulnerável completo (merge do PR #15), preservado na branch `estado/v0.1-vulneravel`, que não recebe commits. Toda citação de linha é um permalink para esse SHA — **exceto 4 permalinks de código de correção**: 3 apontam para o `1d59747` (merge do PR #17: `lib/acesso.ts:15-19`, `lib/acesso.ts:24-27` e `app/admin/page.tsx:15`, seções 4.1 e 4.2) e 1 para o `0ca4693` (merge do PR #19: `lib/webhook.ts`, seção 4.4) —, conferido com `git show 129fb88:<arquivo> \| sed -n '<linha>p'`. A exploração por `curl` (seção 4) rodou às 08:13 sobre `5f73acd`, cujo código do app é idêntico ao do `129fb88` (o único commit entre os dois muda `docs/BOARD.md`). O placar (seção 6) foi medido na `main` do dia, `9b354ff` (com os PRs #17, #19 e #20), mesclada nesta branch |
+| Modo | `APP_MODO=vulneravel` (caminho das falhas) no `129fb88`; o caminho `seguro` só é medido pelo placar, na `main` `9b354ff` (as 7 falhas: F-01 e F-02 pelo PR #17, F-04 e F-05 pelo #19, F-03, F-06 e F-07 pelo #20) |
 | Bancada | Node 22.23.5, npm 11.19.0, Linux; `next dev` e `next build` + `next start` locais |
 | Auditor | frente `relatorio-auditoria` (#7) |
 | Referências | `docs/auditoria/CHECKLIST-SEG.md` (SEG-C-01 a 14), OWASP Top 10 2021, CVSS 3.1 |
+
+Permalinks: 129fb88=34 · 1d59747=3 (correção F-01/F-02, PR #17) · 0ca4693=1 (correção F-04, PR #19)
 
 ## 1. Sumário executivo
 
@@ -28,13 +30,16 @@ vulnerabilidade crítica numa dependência de desenvolvimento (N-04, `vitest`).
 Pela escala do CVSS 3.1: **5 achados Altos, 5 Médios e 1 Baixo**; nenhum Crítico, porque a injeção de SQL fica
 restrita à leitura (o driver roda uma instrução por consulta) e o pagamento é simulado.
 
-O placar `npm run auditoria` (SEG-C-14) mostra hoje **7 FALHA no modo vulnerável** e, no modo seguro,
-**4 PASS · 1 FALHA · 2 não implementado** na `main` `5f3529f`: F-01 e F-02 (PR #17) e F-04 e F-05 (PR #19) já estão
-bloqueadas no modo seguro; F-03 e F-06 aguardam as frentes `corrige-*`, e a F-07 a troca da dependência.
+O placar `npm run auditoria` (SEG-C-14) mostra hoje, na `main` `9b354ff`, **6 FALHA · 1 PASS no modo vulnerável**
+(o PASS é a F-07, cuja dependência já foi atualizada; ela não alterna por modo) e **7 PASS · 0 FALHA no modo seguro**:
+F-01 e F-02 (PR #17), F-04 e F-05 (PR #19) e F-03, F-06 e F-07 (PR #20) estão bloqueadas. A N-01 ficou
+**parcialmente corrigida** pelo PR #20 (cabeçalhos presentes, sem CSP); N-02 a N-04 seguem abertas.
 
-**O que fazer primeiro:** F-05 e F-04 (exploráveis sem login, com efeito no banco e no dinheiro; corrigidas no modo
-seguro pelo PR #19), depois F-06 e F-03 (trocar a chave no provedor, além de tirá-la do bundle). N-01 e N-02
-custam poucas linhas e devem entrar junto das correções.
+**Ordem que a auditoria recomendou:** F-05 e F-04 (exploráveis sem login, com efeito no banco e no dinheiro),
+depois F-06 e F-03 (trocar a chave no provedor, além de tirá-la do bundle); N-01 e N-02 custam poucas linhas e
+deviam entrar junto. **Situação hoje:** as sete já estão corrigidas no modo seguro; o que sobra é a CSP (N-01), a
+defesa de CSRF no login e no logout (N-02), a revogação do token (N-03), o `vitest` (N-04) e, num caso real, a troca da chave
+no provedor.
 
 ## 2. Escopo e método
 
@@ -44,7 +49,8 @@ custam poucas linhas e devem entrar junto das correções.
   `scripts/auditoria.ts` e o script `auditoria` do `package.json`.
 - **Checklist:** os 14 controles da `CHECKLIST-SEG.md` foram aplicados um a um (seção 5).
 - **Prova:** cada achado tem um teste (`tests/seguranca/F-0N.test.ts`) ou um comando com a saída medida nesta data.
-  Cada `arquivo:linha` é um permalink para o `129fb88`, conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
+  Cada `arquivo:linha` é um permalink para o `129fb88` (exceto os 4 de código de correção: 3 do PR #17, no
+  `1d59747`, seções 4.1 e 4.2, e 1 do PR #19, no `0ca4693`, seção 4.4), conferido com `git show 129fb88:<arquivo> | sed -n '<linha>p'`
   em 2026-12-04 08:45 UTC. O que não existe nesse SHA é citado pelo símbolo ou pela chave.
 - **Gravidade:** vetor CVSS 3.1 base, com a justificativa numa linha; a faixa (Crítica ≥ 9,0; Alta 7,0–8,9;
   Média 4,0–6,9; Baixa 0,1–3,9) vem da nota. Onde o pagamento é simulado, avaliei o impacto **como se o provedor
@@ -66,7 +72,7 @@ Legenda da coluna Prova: **T** = teste em `tests/seguranca/` (roda no `npm test`
 | F-05 | Injeção de SQL na busca do cardápio | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` — sem login, `UNION SELECT` lê qualquer tabela; escrita não, porque o `better-sqlite3` roda uma instrução por `prepare` | SEG-C-04 | A03 | [`lib/cardapio.ts:33`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/cardapio.ts#L33) | T `F-05 — modo vulneravel`; C 4.1 | 4.5 |
 | F-06 | Login sem limite de tentativas (força bruta) | **Alta 7,4** `AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N` — o sucesso depende de senha fraca (AC:H); a conta tomada, inclusive a de admin, lê e age em nome da vítima | SEG-C-07 | A07 | [`app/api/login/route.ts:27`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/app/api/login/route.ts#L27) | T `F-06 — modo vulneravel`; C 4.1 | 4.6 |
 | F-07 | Dependência com vulnerabilidade conhecida (`jsonwebtoken@8.5.1`) | **Média 4,8** `AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N` — o npm classifica como alta; aqui o caminho explorável exige `verify` sem `algorithms` ou chave assimétrica, que o app não usa hoje (AC:H) | SEG-C-09 | A06 | [`package.json:21`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/package.json#L21) (chave `dependencies.jsonwebtoken`), [`lib/sessao.ts:1`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/sessao.ts#L1) | C 5 (`npm audit --omit=dev`) | 4.7 |
-| N-01 | **Não plantado.** Nenhum cabeçalho de segurança | **Média 4,3** `AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N` — sem `X-Frame-Options`/CSP, qualquer site emoldura `/admin` ou `/checkout` (clickjacking); exige a vítima clicar | SEG-C-10 | A05 | [`next.config.ts:3-7`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/next.config.ts#L3-L7) (o objeto não tem `headers()`) | C 4.8 | 4.8 |
+| N-01 | **Não plantado.** Nenhum cabeçalho de segurança (no `129fb88`; **parcialmente corrigido** pelo PR #20, sem CSP) | **Média 4,3** `AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N` — sem `X-Frame-Options`/CSP, qualquer site emoldura `/admin` ou `/checkout` (clickjacking); exige a vítima clicar | SEG-C-10 | A05 | [`next.config.ts:3-7`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/next.config.ts#L3-L7) (o objeto não tem `headers()`) | C 4.8 | 4.8 |
 | N-02 | **Não plantado.** Login e logout sem defesa de CSRF | **Média 4,3** `AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:N` — um site de terceiro loga a vítima na conta do atacante; o endereço e os pedidos que ela fizer caem nessa conta | SEG-C-03 | A01 | [`app/api/login/route.ts:8`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/app/api/login/route.ts#L8), [`app/api/logout/route.ts:4`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/app/api/logout/route.ts#L4) (não chamam `mesmaOrigem`) | C 4.9 | 4.9 |
 | N-03 | **Não plantado.** Logout não invalida o token da sessão | **Baixa 3,1** `AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N` — o JWT copiado antes de sair continua valendo até 8 h; exige roubar o token antes (cookie `httpOnly`) | fora da lista (mais perto de SEG-C-08) | A07 | [`app/api/logout/route.ts:6`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/app/api/logout/route.ts#L6) (só apaga o cookie), [`lib/sessao.ts:24`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/sessao.ts#L24) (validade 8 h) | C 4.10 | 4.10 |
 | N-04 | **Não plantado.** `vitest@3.2.7` (dev) com avisos crítico e moderado | **Média 6,7** `AV:L/AC:H/PR:L/UI:R/S:U/C:H/I:H/A:H` — roda só na bancada e no CI, nunca no app servido; explorar exige controlar opções do executor ou o registro de mocks | SEG-C-09 (escopo dev) | A06 | [`package.json:36`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/package.json#L36) (chave `devDependencies.vitest`), [`package-lock.json:7685`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/package-lock.json#L7685) e [`:7237`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/package-lock.json#L7237) (`tinypool`) | C 5 (`npm audit`) | 4.11 |
@@ -161,6 +167,14 @@ Num caso real, **trocar a chave no provedor** é obrigatório: a antiga ficou em
 
 ### 4.4 F-04 — correção (o modo seguro entrou pelo PR #19; prova: `F-04 — modo seguro` 11/11 no placar)
 
+> **Recomendação original, não o código integrado.** O trecho abaixo é o que esta auditoria recomendou (HMAC do corpo
+> + `UNIQUE`). O PR #19 implementou de outro jeito: cabeçalho `x-assinatura: t=<unix>,v1=<hex>`, com o HMAC sobre
+> `"<t>.<corpo>"`, janela de 5 minutos e reserva do evento em `eventos_webhook` — ver
+> [`lib/webhook.ts` no merge 0ca4693](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/0ca4693/lib/webhook.ts).
+> **Não há `UNIQUE` em `pagamentos.evento_id`** (de propósito no schema; ver o permalink abaixo): a idempotência vem só
+> da reserva em `eventos_webhook`, e outro `evento_id` assinado para pedido já pago ainda grava um segundo pagamento
+> (fica para a versão completa).
+
 ```ts
 // app/api/webhooks/pagamento/route.ts — antes do JSON.parse
 const recebida = Buffer.from(req.headers.get('x-assinatura') ?? '', 'hex');
@@ -175,7 +189,7 @@ const reservado = db
 if (reservado.changes === 0) return 'evento_repetido'; // 200 sem efeito
 ```
 
-E `UNIQUE` em `pagamentos.evento_id` como segunda barreira ([`db/schema.sql:64`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/db/schema.sql#L64)).
+Recomendado também: `UNIQUE` em `pagamentos.evento_id` como segunda barreira (coluna em [`db/schema.sql:67`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/db/schema.sql#L67); o arquivo é idêntico no `129fb88` e no `0ca4693`, e nos dois não há `UNIQUE` nessa coluna).
 
 ### 4.5 F-05 — correção (o modo seguro entrou pelo PR #19; prova: `F-05 — modo seguro` 5/5 no placar)
 
@@ -209,9 +223,13 @@ sem o e-mail completo no log (SEG-C-11).
 `npm install jsonwebtoken@^9.0.3` (a única versão corrigida que o npm oferece), revisar `lib/sessao.ts` contra as
 mudanças da v9 e manter `algorithms: ['HS256']` no `verify`. Ligar `npm audit --omit=dev --audit-level=high` no CI
 (o placar já mede: a linha F-07 vira PASS quando o audit de produção zera altas e críticas). Preservar o estado
-vulnerável na tag `v0.1-vulneravel` antes (exceção da D-01).
+vulnerável na branch `estado/v0.1-vulneravel` antes (exceção da D-01).
 
 ### 4.8 N-01 — cabeçalhos ausentes (SEG-C-10) · não plantado
+
+> **Situação após o PR #20: parcialmente corrigido.** O `next.config.ts` da `main` `9b354ff` já envia `nosniff`,
+> `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy` nos dois modos;
+> **continua sem CSP** (nem em modo de relatório) nem `Strict-Transport-Security`. A medição abaixo é a do `129fb88`.
 
 Medido em `next start` (build de produção), 2026-12-04 08:13 UTC. Para `/login`, `/cardapio` e `/api/pratos`,
 `curl -s -D - -o /dev/null <url> | grep -iE 'x-frame|x-content-type|referrer-policy|permissions-policy|content-security|strict-transport'`
@@ -323,7 +341,7 @@ Resumo: **1 alta** de produção, só no `jsonwebtoken` (F-07). Nenhuma crítica
 ## 6. Placar reexecutável (`npm run auditoria`, SEG-C-14)
 
 `scripts/auditoria.ts` roda as provas de `tests/seguranca/` com o Vitest (relatório JSON), descobre cada teste
-**pelo nome** do primeiro `describe` — o ID `F-0N` e o modo (`modo vulneravel` ou `modo seguro`) — e lê o controle
+**pelo nome** do primeiro `describe` — o ID (`F-0N` das plantadas ou `N-0N` das não plantadas) e o modo (`modo vulneravel` ou `modo seguro`) — e lê o controle
 SEG-C na tabela de `docs/falhas/README.md`. Não há lista fixa: um `describe('F-0N — modo seguro: …')` acrescentado
 por uma frente `corrige-*` entra sozinho. A F-07, que não alterna por modo (D-01), é medida pelo
 `npm audit --omit=dev`.
@@ -336,31 +354,37 @@ Leitura de cada célula (estado do **controle** naquele modo):
 | vulnerável | `ERRO` | a prova do vulnerável quebrou — o placar sai com código 1 |
 | seguro | `PASS` / `FALHA` | os testes `modo seguro` passaram / algum falhou |
 | seguro | `não implementado` | ainda não há teste `modo seguro` para a falha |
+| vulnerável · seguro | `FALHA` · `não implementado` | o caso "vulnerável · não implementado": a falha está provada e ainda não existe caminho seguro (foi o retrato de F-03 e F-06 até o PR #20) |
 | qualquer | `não medido` | sem teste e sem medição alternativa (ex.: `npm audit` sem rede) |
 
 Sai com 0 quando mediu (mesmo com `FALHA`, que é o retrato atual) e com 1 quando a medição falhou (Vitest sem
 relatório, arquivo de prova que não carrega, prova do vulnerável quebrada).
 
-Saída literal, medida em 2026-12-04 08:43 UTC nesta branch com a `main` `5f3529f` mesclada (PRs #17 e #19).
-Entre a primeira medição (08:14, sobre `5f73acd`: 0 PASS · 1 FALHA · 6 não implementado) e esta, a descoberta de IDs
-não mudou: os testes `modo seguro` das frentes `corrige-*` entraram sozinhos.
+Saída literal, medida em 2026-12-04 09:30 UTC (Node 22.23.5, após `npm ci`) nesta branch com a `main` `9b354ff`
+mesclada (PRs #17, #19 e #20). Evolução, com o mesmo script e sem editar a descoberta: 0 PASS · 1 FALHA · 6 não
+implementado (08:14, sobre `5f73acd`); 4 PASS · 1 FALHA · 2 não implementado (08:43, `5f3529f`, com #17 e #19);
+**7 PASS · 0 FALHA** agora, com o #20. Os testes `modo seguro` das frentes `corrige-*` entraram sozinhos.
 
 ```text
-Placar da auditoria (SEG-C-14) — 2026-12-04T08:43:43.349Z · Node v22.23.5
+Placar da auditoria (SEG-C-14) — 2026-12-04T09:30:31.469Z · Node v22.23.5
 Provas: tests/seguranca (descobertas pelo nome do describe) · catálogo: docs/falhas/README.md
 
-ID   · controle · modo vulnerável · modo seguro      · nota
------·----------·-----------------·------------------·------------------------------------------------------------------------------------------
-F-01 · SEG-C-01 · FALHA           · PASS             · testes vulnerável 3/3 · seguro 6/6
-F-02 · SEG-C-02 · FALHA           · PASS             · testes vulnerável 4/4 · seguro 6/6
-F-03 · SEG-C-05 · FALHA           · não implementado · testes vulnerável 1/1 · seguro 0
-F-04 · SEG-C-06 · FALHA           · PASS             · testes vulnerável 3/3 · seguro 11/11
-F-05 · SEG-C-04 · FALHA           · PASS             · testes vulnerável 3/3 · seguro 5/5
-F-06 · SEG-C-07 · FALHA           · não implementado · testes vulnerável 2/2 · seguro 0
-F-07 · SEG-C-09 · FALHA           · FALHA            · npm audit --omit=dev: 0 crítica(s), 1 alta(s) (jsonwebtoken); não alterna por modo (D-01)
+ID   · controle · modo vulnerável · modo seguro · nota
+-----·----------·-----------------·-------------·---------------------------------------------------------------------------
+F-01 · SEG-C-01 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 6/6
+F-02 · SEG-C-02 · FALHA           · PASS        · testes vulnerável 4/4 · seguro 6/6
+F-03 · SEG-C-05 · FALHA           · PASS        · testes vulnerável 1/1 · seguro 5/5
+F-04 · SEG-C-06 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 11/11
+F-05 · SEG-C-04 · FALHA           · PASS        · testes vulnerável 3/3 · seguro 5/5
+F-06 · SEG-C-07 · FALHA           · PASS        · testes vulnerável 2/2 · seguro 10/10
+F-07 · SEG-C-09 · PASS            · PASS        · npm audit --omit=dev: 0 crítica(s), 0 alta(s); não alterna por modo (D-01)
 
-Modo vulnerável: 7 FALHA · 0 PASS | Modo seguro: 4 PASS · 1 FALHA · 2 não implementado
+Modo vulnerável: 6 FALHA · 1 PASS | Modo seguro: 7 PASS · 0 FALHA · 0 não implementado
 ```
+
+O PASS do modo vulnerável na F-07 é o esperado: a correção sobe a versão nos dois modos (D-01), e o
+`npm audit --omit=dev` fica limpo. O caso "vulnerável · não implementado" da legenda foi o retrato de F-03 e F-06
+antes do PR #20.
 
 **Visto funcionar nos outros caminhos** (arquivo temporário `tests/seguranca/zz-temporario.test.ts`, apagado
 depois): com um `describe('F-01 — modo seguro: …')` verde, a linha F-01 virou `PASS`; com um
@@ -368,7 +392,7 @@ depois): com um `describe('F-01 — modo seguro: …')` verde, a linha F-01 viro
 virou `ERRO` e o placar saiu com **1**; com um arquivo que lança ao carregar, o placar listou
 `arquivo de prova não carregou`. Nenhuma linha do script cita F-01…F-07.
 
-Os achados N-01 a N-04 ainda **não** estão no placar: não têm teste em `tests/seguranca/` (esta frente não toca
+Os achados N-01 a N-04 ainda **não** estão no placar (a medição abaixo é histórica, de 08:43 sobre `5f3529f`): não têm teste em `tests/seguranca/` (esta frente não toca
 testes). O script descobre IDs `F-0N` **e** `N-0N` (`/^([FN]-\d{2})\b/` no `describe` e `/^[FN]-\d{2}$/` no catálogo).
 Prova, com um arquivo temporário apagado depois (`describe('N-01 — modo vulneravel: …')` verde e
 `describe('N-01 — modo seguro: …')` vermelho), em 2026-12-04 08:43 UTC:
@@ -386,18 +410,18 @@ controle SEG-C.
 
 ## 7. Controles da checklist SEG
 
-| Controle | Situação no `129fb88` (modo vulnerável); modo seguro na `main` `5f3529f`, onde já existe | Evidência |
+| Controle | Situação no `129fb88` (modo vulnerável); modo seguro na `main` `9b354ff` | Evidência |
 |---|---|---|
 | SEG-C-01 Autorização perto do dado | **FALHA** no vulnerável · **PASS** no seguro | F-01 (seguro pelo PR #17). A lista `GET /api/pedidos` filtra o dono no SQL ([`lib/pedidos.ts:47`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/pedidos.ts#L47)) — correto |
 | SEG-C-02 Papel nas rotas privilegiadas | **FALHA** no vulnerável · **PASS** no seguro | F-02 (seguro pelo PR #17), no módulo único `lib/acesso.ts` |
 | SEG-C-03 CSRF em POST com cookie | **Parcial** | `mesmaOrigem` em `POST /api/pedidos` e no cancelamento (403 medido); falta em login/logout (N-02) |
 | SEG-C-04 Injeção | **FALHA** no vulnerável · **PASS** no seguro | F-05 (seguro pelo PR #19). Todo o resto do SQL usa `?` (conferido em `lib/*.ts`) |
-| SEG-C-05 Segredo fora do cliente | **FALHA** | F-03. `SESSAO_SEGREDO` e `WEBHOOK_SEGREDO` não têm `NEXT_PUBLIC_` |
+| SEG-C-05 Segredo fora do cliente | **FALHA** no vulnerável · **PASS** no seguro | F-03 (seguro pelo PR #20). `SESSAO_SEGREDO` e `WEBHOOK_SEGREDO` não têm `NEXT_PUBLIC_` |
 | SEG-C-06 Webhook assinado e idempotente | **FALHA** no vulnerável · **PASS** no seguro | F-04 (seguro pelo PR #19) |
-| SEG-C-07 Limite de tentativas | **FALHA** | F-06; o webhook anônimo que escreve também não tem limite (fecha com a assinatura da F-04) |
+| SEG-C-07 Limite de tentativas | **FALHA** no vulnerável · **PASS** no seguro | F-06 (seguro pelo PR #20, limitador em memória por processo); o webhook anônimo que escreve também não tem limite (fecha com a assinatura da F-04) |
 | SEG-C-08 Comparação e geração de segredo | **PASS** | `timingSafeEqual` em [`lib/senha.ts:36`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/senha.ts#L36); sal por `randomBytes` em [`lib/senha.ts:23`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/senha.ts#L23). Ver N-03 (revogação) |
-| SEG-C-09 Dependências | **FALHA** | F-07 (produção); N-04 (dev). Não há portão de audit no CI (`.github/workflows/ci.yml`) |
-| SEG-C-10 Cabeçalhos de segurança | **FALHA** | N-01 |
+| SEG-C-09 Dependências | **PASS** (produção) · N-04 aberta (dev) | F-07 corrigida pelo PR #20 (`jsonwebtoken` 9.0.3, `npm audit --omit=dev` limpo no placar e passo novo no CI). No `129fb88` era **FALHA** e não havia portão de audit no CI |
+| SEG-C-10 Cabeçalhos de segurança | **Parcial** | N-01: o PR #20 acrescentou `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy` em `next.config.ts`; **ainda sem CSP**. No `129fb88` era **FALHA** |
 | SEG-C-11 Dado pessoal em log | **PASS** | Nenhum `console.*` em `app/` ou `lib/`; `db/reset.ts` só loga o caminho do banco e a mensagem do erro. Login responde "E-mail ou senha inválidos." sem dizer qual errou, e o hash fantasma ([`lib/usuarios.ts:9`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/usuarios.ts#L9)) iguala o tempo |
 | SEG-C-12 Senha | **PASS** | scrypt com sal de 16 bytes e mínimo de 8 caracteres ([`lib/senha.ts:4`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/senha.ts#L4), [`:19-26`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/lib/senha.ts#L19-L26)) |
 | SEG-C-13 Rotas de teste | **PASS** | Nenhuma rota de depuração em `app/` (`find app -type d` sem `debug`/`teste`) |
@@ -412,9 +436,10 @@ controle SEG-C.
 - **F-07:** a forja de token não foi tentada (o app usa HS256 com `algorithms` fixo); a gravidade de contexto é
   análise, não exploração.
 - **Negação de serviço:** o custo do scrypt sob muitas tentativas de login (citado na F-06) não foi medido.
-- **Caminho `seguro` de F-03 e F-06:** ainda não existe; o placar mede quando as frentes `corrige-*` entrarem.
-  A exploração por `curl` do modo seguro de F-01, F-02, F-04 e F-05 não foi refeita: a prova é a dos testes dos
-  PRs #17 e #19, contados pelo placar.
+- **Caminho `seguro`:** a exploração por `curl` do modo seguro não foi refeita para nenhuma das 7 falhas: a prova é a
+  dos testes dos PRs #17, #19 e #20, contados pelo placar.
+- **Limitador de login (PR #20):** é em memória, por processo; não medi o comportamento atrás de proxy nem com várias
+  instâncias, nem o custo da poda com o mapa cheio (que falha fechado e pode bloquear todos por 15 min).
 - **Hospedagem, TLS, `Strict-Transport-Security` e cookie `secure`:** só fazem sentido com HTTPS, que o app local
   não tem.
 

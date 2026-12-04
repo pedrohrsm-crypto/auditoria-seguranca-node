@@ -15,7 +15,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "db:reset": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings db/reset.ts",
-    "auditoria": "node --experimental-strip-types --no-warnings scripts/auditoria.ts"
+    "auditoria": "node --experimental-strip-types --no-warnings scripts/auditoria.ts",
+    "midia": "node --experimental-strip-types --no-warnings scripts/midia.ts"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
