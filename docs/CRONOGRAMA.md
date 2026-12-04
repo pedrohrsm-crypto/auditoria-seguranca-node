@@ -11,12 +11,12 @@
 | Etapa | Frentes | Data prevista | Data real | Desvio e motivo |
 |---|---|---|---|---|
 | Base do repositório e sprint S49 | PM | 2026-12-03 | 2026-12-03 | |
-| App base (Next + SQLite + seed + sessão) | #F1 `base-app` | 2026-12-04 | | |
-| Falhas plantadas com provas | #F2 `falhas-plantadas` | 2026-12-08 | | |
-| Relatório de auditoria | #F3 `relatorio-auditoria` | 2026-12-09 | | |
-| Correções (acesso; webhook+injeção; segredo+login+dependência) | #F4, #F5, #F6 | 2026-12-14 | | |
-| README com prints, GIF e decisões | #F7 `readme-demo` | 2026-12-16 | | |
-| MVP pronto, aviso ao Maestro | PM | 2026-12-17 | | |
+| App base (Next + SQLite + seed + sessão) | #5 `base-app` | 2026-12-04 | 2026-12-03 | adiantado |
+| Falhas plantadas com provas | #6 `falhas-plantadas` | 2026-12-08 | 2026-12-04 | adiantado (1 devolução) |
+| Relatório de auditoria | #7 `relatorio-auditoria` | 2026-12-09 | 2026-12-04 | adiantado (1 devolução) |
+| Correções (acesso; webhook+injeção; segredo+login+dependência) | #8, #9, #10 | 2026-12-14 | 2026-12-04 | adiantado (#10 com 1 devolução) |
+| README com prints, GIF e decisões | #11 `readme-demo` | 2026-12-16 | 2026-12-04 | adiantado (1 devolução) |
+| MVP pronto, aviso ao Maestro | PM | 2026-12-17 | 2026-12-04 | −13 dias: sem espera de decisão do dono (D6) e frentes de ≤ 5 h |
 
 ## 3. Premissas do calendário
 - Dono: só valida o final (D6).
