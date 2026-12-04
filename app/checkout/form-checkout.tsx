@@ -41,7 +41,8 @@ export function FormCheckout({ pratos }: { pratos: PratoCheckout[] }) {
     try {
       const resposta = await fetch('/api/pedidos', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-pagamentos-chave': CHAVE_PAGAMENTOS },
+        // No build do modo `seguro` a chave não existe aqui (`next.config.ts`): o servidor assina com a dele.
+        headers: { 'content-type': 'application/json', ...(CHAVE_PAGAMENTOS ? { 'x-pagamentos-chave': CHAVE_PAGAMENTOS } : {}) },
         body: JSON.stringify({ itens, endereco: dados.get('endereco') }),
       });
       const corpo = (await resposta.json().catch(() => null)) as { erro?: string; pedido?: { id: number } } | null;

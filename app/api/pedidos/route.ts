@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { mesmaOrigem } from '../../../lib/origem';
 import { abrirCobrancaSimulada } from '../../../lib/pagamentos';
+import { chaveDaCobranca } from '../../../lib/pagamentos-chave';
+import { modoSeguro } from '../../../lib/modo';
 import { criarPedido, ErroPedido, listarPedidosDoUsuario, type ItemNovo } from '../../../lib/pedidos';
 import { sessaoDaRequisicao } from '../../../lib/sessao';
 
@@ -34,7 +36,8 @@ function lerItens(valor: unknown): ItemNovo[] | null {
 
 /**
  * Finaliza um pedido (checkout): cria o pedido `aguardando_pagamento` e abre a cobrança simulada.
- * Corpo: `{ itens: [{ prato_id, quantidade }], endereco }`; cabeçalho `x-pagamentos-chave` (ver F-03).
+ * Corpo: `{ itens: [{ prato_id, quantidade }], endereco }`. A chave da cobrança vem do servidor no modo `seguro`
+ * (`PAGAMENTOS_CHAVE`) e do cabeçalho `x-pagamentos-chave` no modo `vulneravel` (ver F-03 e `lib/pagamentos-chave.ts`).
  */
 export async function POST(req: Request): Promise<NextResponse> {
   if (!mesmaOrigem(req)) {
@@ -65,9 +68,13 @@ export async function POST(req: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
-  const chave = req.headers.get('x-pagamentos-chave');
+  const chave = chaveDaCobranca(req);
   if (!chave) {
-    return NextResponse.json({ erro: 'Pagamento simulado indisponível: chave de pagamentos ausente.' }, { status: 400 });
+    // Seguro: falta configurar `PAGAMENTOS_CHAVE` no servidor (500, falha fechada). Vulnerável: o navegador não a mandou.
+    return NextResponse.json(
+      { erro: 'Pagamento simulado indisponível: chave de pagamentos ausente.' },
+      { status: modoSeguro() ? 500 : 400 },
+    );
   }
 
   let pedido;
