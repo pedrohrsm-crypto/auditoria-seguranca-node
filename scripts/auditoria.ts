@@ -2,7 +2,8 @@
  * Placar reexecutável da auditoria (SEG-C-14 / SEG-P-02): `npm run auditoria`.
  *
  * 1. Roda as provas de `tests/seguranca/` (Vitest, relatório JSON) e descobre os testes PELO NOME, sem lista fixa:
- *    o primeiro `describe` de cada teste começa com o ID da falha (`F-0N`) e diz o modo (`modo vulneravel` ou
+ *    o primeiro `describe` de cada teste começa com o ID do achado — `F-0N` (plantada) ou `N-0N` (não plantada,
+ *    ver docs/auditoria/RELATORIO.md) — e diz o modo (`modo vulneravel` ou
  *    `modo seguro`). Uma frente `corrige-*` que acrescente `describe('F-0N — modo seguro: …')` entra no placar
  *    sem mudar este arquivo.
  * 2. Lê o controle SEG-C de cada falha na tabela de `docs/falhas/README.md`.
@@ -35,14 +36,14 @@ type RelatorioVitest = { testResults: ArquivoVitest[] };
 type Contagem = { passou: number; falhou: number; outros: number };
 type Linha = { id: string; controle: string; vulneravel: Situacao; seguro: Situacao; nota: string };
 
-/** Tabela do catálogo: `| F-0N | falha | classe | SEG-C-xx | …`. */
+/** Tabela do catálogo: `| F-0N | falha | classe | SEG-C-xx | …` (aceita também linhas `N-0N`). */
 function lerCatalogo(): Map<string, string> {
   const controles = new Map<string, string>();
   for (const linha of readFileSync(CATALOGO, 'utf8').split('\n')) {
     const celulas = linha.split('|').map((c) => c.trim());
     const id = celulas[1] ?? '';
     const controle = celulas.find((c) => /^SEG-C-\d{2}$/.test(c));
-    if (/^F-\d{2}$/.test(id) && controle) controles.set(id, controle);
+    if (/^[FN]-\d{2}$/.test(id) && controle) controles.set(id, controle);
   }
   if (controles.size === 0) throw new Error(`Nenhuma falha encontrada na tabela de ${CATALOGO}.`);
   return controles;
@@ -88,7 +89,7 @@ function agrupar(relatorio: RelatorioVitest): {
     }
     for (const teste of arquivo.assertionResults) {
       const titulo = teste.ancestorTitles[0] ?? '';
-      const id = /^(F-\d{2})\b/.exec(titulo)?.[1];
+      const id = /^([FN]-\d{2})\b/.exec(titulo)?.[1];
       const modo = /modo (vulneravel|seguro)\b/.exec(titulo)?.[1] as Modo | undefined;
       if (!id || !modo) continue;
       const porModo = grupos.get(id) ?? new Map<Modo, Contagem>();
