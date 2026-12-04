@@ -113,6 +113,36 @@ describe('F-06 — modo seguro: a falha é bloqueada', () => {
     expect(await inexistente.json()).toEqual(await senhaErrada.json());
   });
 
+  it('20 senhas erradas SIMULTÂNEAS (mesmo IP e conta): exatamente 5 avaliadas (401), as outras 15 barradas (429)', async () => {
+    // Sem reserva atômica antes do `await autenticar()`, todas leem "abaixo do limite" ao mesmo tempo (corrida).
+    const respostas = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => tentarDe('198.51.100.60', 'corrida@exemplo.test', `senha-errada-${i}`)),
+    );
+    const status = respostas.map((r) => r.status);
+    expect(status.filter((s) => s === 401)).toHaveLength(5);
+    expect(status.filter((s) => s === 429)).toHaveLength(15);
+  });
+
+  it('login certo não conta como falha: 8 logins certos seguidos do mesmo IP entram todos (200)', async () => {
+    const status: number[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      status.push((await tentarDe('198.51.100.70', 'admin@exemplo.test', SENHA_DEMO)).status);
+    }
+    expect(status).toEqual(Array(8).fill(200));
+  });
+
+  it('login certo não apaga as falhas anteriores do IP: com uma conta válida no meio, o spraying é barrado na 6ª falha', async () => {
+    const status: number[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      status.push((await tentarDe('198.51.100.80', `alvo-${i}@exemplo.test`, 'senha-comum-123')).status);
+    }
+    status.push((await tentarDe('198.51.100.80', 'ana@exemplo.test', SENHA_DEMO)).status);
+    for (let i = 4; i < 7; i += 1) {
+      status.push((await tentarDe('198.51.100.80', `alvo-${i}@exemplo.test`, 'senha-comum-123')).status);
+    }
+    expect(status).toEqual([401, 401, 401, 401, 200, 401, 429, 429]);
+  });
+
   it('outro IP e outra conta seguem entrando normalmente (o bloqueio não é global)', async () => {
     expect((await tentarDe('198.51.100.40', 'ana@exemplo.test', SENHA_DEMO)).status).toBe(200);
   });

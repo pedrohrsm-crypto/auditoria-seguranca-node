@@ -36,15 +36,35 @@ describe('criarLimitador', () => {
     expect(limitador.consultar('k').bloqueado).toBe(true);
   });
 
-  it('chaves são independentes e limpar(chave) zera só aquela chave', () => {
+  it('chaves são independentes', () => {
     const { limitador } = comRelogio(2);
     limitador.registrarFalha('a');
     limitador.registrarFalha('a');
     limitador.registrarFalha('b');
     expect(limitador.consultar('a').bloqueado).toBe(true);
     expect(limitador.consultar('b').bloqueado).toBe(false);
-    limitador.limpar('a');
-    expect(limitador.consultar('a').bloqueado).toBe(false);
+  });
+
+  it('tentar reserva em todas as chaves de uma vez; se uma está bloqueada, recusa sem reservar nas outras', () => {
+    const { limitador } = comRelogio(2);
+    expect(limitador.tentar(['ip', 'email']).bloqueado).toBe(false);
+    expect(limitador.tentar(['ip', 'email']).bloqueado).toBe(false);
+    expect(limitador.tentar(['ip', 'email']).bloqueado).toBe(true);
+    // 'ip' bloqueado: a tentativa com outro e-mail é recusada e não gasta a cota de 'outro-email'.
+    expect(limitador.tentar(['ip', 'outro-email']).bloqueado).toBe(true);
+    expect(limitador.tentar(['outro-ip', 'outro-email']).bloqueado).toBe(false);
+    expect(limitador.tentar(['outro-ip', 'outro-email']).bloqueado).toBe(false);
+  });
+
+  it('desfazer retira só a reserva indicada, só naquela chave', () => {
+    const { limitador, avancar } = comRelogio(2);
+    limitador.tentar(['ip', 'email']);
+    avancar(1000);
+    const segunda = limitador.tentar(['ip', 'email']);
+    expect(segunda.bloqueado).toBe(false);
+    if (!segunda.bloqueado) limitador.desfazer('email', segunda.instante);
+    expect(limitador.consultar('email').bloqueado).toBe(false);
+    expect(limitador.consultar('ip').bloqueado).toBe(true);
   });
 
   it('Retry-After nunca é zero (arredonda para cima, mínimo 1 s)', () => {
@@ -54,13 +74,22 @@ describe('criarLimitador', () => {
     expect(limitador.consultar('k')).toEqual({ bloqueado: true, retryAfterSegundos: 1 });
   });
 
-  it('guarda no máximo maxChaves chaves, descartando as menos recentes', () => {
-    const { limitador } = comRelogio(1, 15 * MINUTO, 2);
+  it('cheio (maxChaves), uma inundação de chaves novas nunca apaga uma chave bloqueada', () => {
+    const { limitador } = comRelogio(2, 15 * MINUTO, 3);
+    limitador.registrarFalha('alvo');
+    limitador.registrarFalha('alvo');
+    expect(limitador.consultar('alvo').bloqueado).toBe(true);
+    for (let i = 0; i < 50; i += 1) limitador.registrarFalha(`inundacao-${i}`);
+    expect(limitador.consultar('alvo').bloqueado).toBe(true);
+  });
+
+  it('cheio, primeiro descarta as chaves fora da janela', () => {
+    const { limitador, avancar } = comRelogio(1, 15 * MINUTO, 2);
     limitador.registrarFalha('velha');
-    limitador.registrarFalha('media');
+    avancar(16 * MINUTO); // 'velha' saiu da janela
+    limitador.registrarFalha('alvo');
     limitador.registrarFalha('nova');
-    expect(limitador.consultar('velha').bloqueado).toBe(false);
-    expect(limitador.consultar('media').bloqueado).toBe(true);
+    expect(limitador.consultar('alvo').bloqueado).toBe(true);
     expect(limitador.consultar('nova').bloqueado).toBe(true);
   });
 });

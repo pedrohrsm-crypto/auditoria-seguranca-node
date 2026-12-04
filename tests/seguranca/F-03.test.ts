@@ -135,7 +135,6 @@ describe('F-03 — modo seguro: a falha é bloqueada', () => {
     servidor?.kill();
     limparBanco();
     voltarAoVulneravel();
-    delete process.env.PAGAMENTOS_CHAVE;
   });
 
   it('roda no modo seguro', () => {
@@ -180,7 +179,8 @@ describe('F-03 — modo seguro: a falha é bloqueada', () => {
   });
 
   it('sem PAGAMENTOS_CHAVE no servidor, recusa (500) sem gravar pedido, mesmo com a chave vinda do navegador', async () => {
-    delete process.env.PAGAMENTOS_CHAVE;
+    // Handler chamado neste processo, que nunca recebeu PAGAMENTOS_CHAVE (a marca só foi ao `next start` filho).
+    expect(process.env.PAGAMENTOS_CHAVE).toBeUndefined();
     const contar = () => (obterDb().prepare('SELECT COUNT(*) AS n FROM pedidos').get() as { n: number }).n;
     const antes = contar();
     const resposta = await criarPedido(

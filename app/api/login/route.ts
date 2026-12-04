@@ -31,24 +31,23 @@ export async function POST(req: Request): Promise<NextResponse> {
     return sessao ? entrar(sessao) : credenciaisInvalidas();
   }
 
-  // Modo seguro: o limite vem ANTES de conferir a senha, por IP e por e-mail (5 falhas em 15 min → 429).
+  // Modo seguro: o limite vem ANTES de conferir a senha, por IP e por e-mail (5 tentativas em 15 min → 429).
+  // `tentar` consulta e reserva as duas chaves de uma vez, ANTES do `await`: requisições simultâneas não passam
+  // todas pela consulta antes de alguma registrar (corrida).
   const chaves = chavesDoLogin(req, email);
-  for (const chave of [chaves.ip, chaves.email]) {
-    const consulta = limiteLogin.consultar(chave);
-    if (consulta.bloqueado) {
-      return NextResponse.json(
-        { erro: 'Muitas tentativas de login. Tente de novo mais tarde.' },
-        { status: 429, headers: { 'retry-after': String(consulta.retryAfterSegundos) } },
-      );
-    }
+  const tentativa = limiteLogin.tentar([chaves.ip, chaves.email]);
+  if (tentativa.bloqueado) {
+    return NextResponse.json(
+      { erro: 'Muitas tentativas de login. Tente de novo mais tarde.' },
+      { status: 429, headers: { 'retry-after': String(tentativa.retryAfterSegundos) } },
+    );
   }
   const sessao = await autenticar(email, senha);
-  if (!sessao) {
-    limiteLogin.registrarFalha(chaves.ip);
-    limiteLogin.registrarFalha(chaves.email);
-    return credenciaisInvalidas();
-  }
-  limiteLogin.limpar(chaves.email);
+  if (!sessao) return credenciaisInvalidas(); // a reserva fica: conta como falha nas duas chaves
+  // Login certo não é falha: desfaz só a reserva DESTA tentativa, nas duas chaves. As falhas anteriores do IP e do
+  // e-mail continuam na janela (uma conta válida no meio não "limpa" um password spraying).
+  limiteLogin.desfazer(chaves.ip, tentativa.instante);
+  limiteLogin.desfazer(chaves.email, tentativa.instante);
   return entrar(sessao);
 }
 
