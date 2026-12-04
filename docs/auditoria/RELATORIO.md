@@ -1,0 +1,402 @@
+# Relatório de auditoria de segurança — Entrega Demo
+
+> **App de estudo.** As falhas F-01 a F-07 foram plantadas de propósito (ver `docs/falhas/`). O app roda só local,
+> com SQLite e dados fictícios (`@exemplo.test`). Todo valor de "chave" citado aqui é **falso** (`demo_falso_...`).
+
+| Campo | Valor |
+|---|---|
+| Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:15 UTC) |
+| SHA auditado | `5f73acd` (`main` do dia). O código do app é idêntico ao do merge do PR #15 (`129fb88`): o único commit entre os dois muda `docs/BOARD.md` |
+| Modo | `APP_MODO=vulneravel` (caminho das falhas) e leitura do caminho `seguro`, que ainda não existe |
+| Bancada | Node 22.23.5, npm 11.19.0, Linux; `next dev` e `next build` + `next start` locais |
+| Auditor | frente `relatorio-auditoria` (#7) |
+| Referências | `docs/auditoria/CHECKLIST-SEG.md` (SEG-C-01 a 14), OWASP Top 10 2021, CVSS 3.1 |
+
+## 1. Sumário executivo
+
+O Entrega Demo, no modo `vulneravel`, **não deve ser exposto a ninguém**. Em menos de cinco minutos e só com `curl`,
+um visitante **sem login** lê o banco inteiro, com e-mails e hashes de senha (F-05), marca pedidos como pagos sem
+pagar (F-04) e baixa a chave do provedor de pagamentos no JavaScript público (F-03). Qualquer cliente logado lê os
+pedidos dos outros (F-01) e usa a área de administração (F-02). O login aceita tentativas sem limite (F-06), e a
+biblioteca de sessão tem três avisos de segurança publicados (F-07).
+
+As **7 falhas plantadas foram reproduzidas**, cada uma com a prova reexecutável de `tests/seguranca/` (F-01 a F-06) ou
+com o `npm audit` (F-07). A auditoria achou também **4 falhas não plantadas**: nenhum cabeçalho de segurança
+(N-01, SEG-C-10), login e logout sem defesa de CSRF (N-02, SEG-C-03), logout que não invalida o token (N-03) e
+vulnerabilidade crítica numa dependência de desenvolvimento (N-04, `vitest`).
+
+Pela escala do CVSS 3.1: **5 achados Altos, 5 Médios e 1 Baixo**; nenhum Crítico, porque a injeção de SQL fica
+restrita à leitura (o driver roda uma instrução por consulta) e o pagamento é simulado.
+
+O placar `npm run auditoria` (SEG-C-14) mostra hoje **7 FALHA no modo vulnerável** e, no modo seguro,
+**0 PASS · 1 FALHA · 6 não implementado**. É o retrato **antes** das frentes `corrige-*`; o mesmo comando mede o
+depois.
+
+**O que fazer primeiro:** F-05 e F-04 (exploráveis sem login, com efeito no banco e no dinheiro), depois F-01/F-02
+(dado pessoal de todos os clientes) e F-03 (trocar a chave no provedor, além de tirá-la do bundle). N-01 e N-02
+custam poucas linhas e devem entrar junto das correções.
+
+## 2. Escopo e método
+
+- **Caixa branca, local, somente leitura.** Li todo o código de `app/`, `lib/`, `db/`, `next.config.ts` e
+  `package.json` no SHA auditado e explorei o app rodando na bancada (`127.0.0.1`), com o seed de demonstração
+  (`npm run db:reset`). Nenhum arquivo do app foi alterado; esta frente só acrescenta `docs/auditoria/RELATORIO.md`,
+  `scripts/auditoria.ts` e o script `auditoria` do `package.json`.
+- **Checklist:** os 14 controles da `CHECKLIST-SEG.md` foram aplicados um a um (seção 5).
+- **Prova:** cada achado tem um teste (`tests/seguranca/F-0N.test.ts`) ou um comando com a saída medida nesta data.
+  Linhas citadas como `arquivo:linha` foram conferidas com `git show 5f73acd:<arquivo> | sed -n '<linha>p'`.
+- **Gravidade:** vetor CVSS 3.1 base, com a justificativa numa linha; a faixa (Crítica ≥ 9,0; Alta 7,0–8,9;
+  Média 4,0–6,9; Baixa 0,1–3,9) vem da nota. Onde o pagamento é simulado, avaliei o impacto **como se o provedor
+  fosse real**, salvo quando dito.
+- **Fora do escopo:** infraestrutura de hospedagem (não há), TLS, provedor de pagamento real, negação de serviço
+  volumétrica.
+
+## 3. Tabela de achados
+
+Legenda da coluna Prova: **T** = teste em `tests/seguranca/` (roda no `npm test` e no `npm run auditoria`);
+**C** = comando medido em 2026-12-04 nesta bancada (saída na seção 4).
+
+| ID | Título | Gravidade (CVSS 3.1) | Controle | OWASP 2021 | Arquivo:linha (SHA `5f73acd`) | Prova | Correção recomendada |
+|---|---|---|---|---|---|---|---|
+| F-01 | Cliente lê pedido de outro cliente trocando o id (IDOR) | **Média 6,5** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` — qualquer conta lê nome, e-mail e endereço de todos os clientes; não altera nada | SEG-C-01 | A01 | `lib/acesso.ts:13` (chamado em `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) | T `F-01 — modo vulneravel`; C 4.1 | 4.1 |
+| F-02 | Área de administração sem verificação de papel | **Alta 7,1** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N` — qualquer conta lista todos os pedidos com e-mail (C:H) e cancela pedido alheio (I:L) | SEG-C-02 | A01 | `lib/acesso.ts:18` (chamado em `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:14`) | T `F-02 — modo vulneravel`; C 4.1 | 4.2 |
+| F-03 | Chave do provedor de pagamentos no bundle do navegador (`NEXT_PUBLIC_`) | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` — o JS que a contém é baixado sem login; o abuso no provedor não foi somado (adaptador simulado) | SEG-C-05 | A02 | `app/checkout/form-checkout.tsx:9` (enviada em `:44`) | T `F-03 — modo vulneravel`; C 4.3 | 4.3 |
+| F-04 | Webhook de pagamento sem assinatura e sem idempotência | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N` — qualquer um marca qualquer pedido como pago, e o mesmo evento gera pagamento em dobro | SEG-C-06 | A08 | `app/api/webhooks/pagamento/route.ts:21`, `lib/pagamentos.ts:40` | T `F-04 — modo vulneravel`; C 4.1 | 4.4 |
+| F-05 | Injeção de SQL na busca do cardápio | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` — sem login, `UNION SELECT` lê qualquer tabela; escrita não, porque o `better-sqlite3` roda uma instrução por `prepare` | SEG-C-04 | A03 | `lib/cardapio.ts:33` | T `F-05 — modo vulneravel`; C 4.1 | 4.5 |
+| F-06 | Login sem limite de tentativas (força bruta) | **Alta 7,4** `AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N` — o sucesso depende de senha fraca (AC:H); a conta tomada, inclusive a de admin, lê e age em nome da vítima | SEG-C-07 | A07 | `app/api/login/route.ts:27` | T `F-06 — modo vulneravel`; C 4.1 | 4.6 |
+| F-07 | Dependência com vulnerabilidade conhecida (`jsonwebtoken@8.5.1`) | **Média 4,8** `AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N` — o npm classifica como alta; aqui o caminho explorável exige `verify` sem `algorithms` ou chave assimétrica, que o app não usa hoje (AC:H) | SEG-C-09 | A06 | `package.json:21`, `lib/sessao.ts:1` | C 5 (`npm audit --omit=dev`) | 4.7 |
+| N-01 | **Não plantado.** Nenhum cabeçalho de segurança | **Média 4,3** `AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N` — sem `X-Frame-Options`/CSP, qualquer site emoldura `/admin` ou `/checkout` (clickjacking); exige a vítima clicar | SEG-C-10 | A05 | `next.config.ts:3-7` (o objeto não tem `headers()`) | C 4.8 | 4.8 |
+| N-02 | **Não plantado.** Login e logout sem defesa de CSRF | **Média 4,3** `AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:N` — um site de terceiro loga a vítima na conta do atacante; o endereço e os pedidos que ela fizer caem nessa conta | SEG-C-03 | A01 | `app/api/login/route.ts:8`, `app/api/logout/route.ts:4` (não chamam `mesmaOrigem`) | C 4.9 | 4.9 |
+| N-03 | **Não plantado.** Logout não invalida o token da sessão | **Baixa 3,1** `AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N` — o JWT copiado antes de sair continua valendo até 8 h; exige roubar o token antes (cookie `httpOnly`) | fora da lista (mais perto de SEG-C-08) | A07 | `app/api/logout/route.ts:6` (só apaga o cookie), `lib/sessao.ts:24` (validade 8 h) | C 4.10 | 4.10 |
+| N-04 | **Não plantado.** `vitest@3.2.7` (dev) com avisos crítico e moderado | **Média 6,7** `AV:L/AC:H/PR:L/UI:R/S:U/C:H/I:H/A:H` — roda só na bancada e no CI, nunca no app servido; explorar exige controlar opções do executor ou o registro de mocks | SEG-C-09 (escopo dev) | A06 | `package.json:36` (`vitest`), `package-lock.json:7685` e `:7237` (`tinypool`) | C 5 (`npm audit`) | 4.11 |
+
+**Contagem:** 11 achados — 5 Altos (F-02, F-03, F-04, F-05, F-06), 5 Médios (F-01, F-07, N-01, N-02, N-04) e
+1 Baixo (N-03). A F-01 fica em Média pela fórmula (só confidencialidade, exige conta), mas vaza dado pessoal de todos
+os clientes: na ordem de correção ela vem junto da F-02.
+
+## 4. Detalhe e correção recomendada
+
+Comandos com o app em `APP_MODO=vulneravel` na porta 3200 (`next dev`) ou 3201 (`next start`), banco recriado por
+`npm run db:reset`. `ana.txt` é o cookie da Ana (cliente, dona dos pedidos 1 e 2):
+`curl -s -c ana.txt -H 'content-type: application/json' -d '{"email":"ana@exemplo.test","senha":"senha-demo-123"}' $B/api/login`.
+
+### 4.1 Reprodução (F-01, F-02, F-04, F-05, F-06) e correção da F-01
+
+Medido em 2026-12-04 08:13 UTC, `next dev`:
+
+```text
+--F-01  curl -b ana.txt $B/api/pedidos/3                     → 200 (pedido do Bruno)
+--F-02  curl -b ana.txt $B/api/admin/pedidos                 → 200
+--F-05  busca=' UNION SELECT id, 0, email, senha_hash, 1 FROM usuarios --
+        "nome":"ana@exemplo.test"  "nome":"bruno@exemplo.test"  "nome":"admin@exemplo.test"
+--F-04  POST /api/webhooks/pagamento {"evento_id":"evt_aud_1","pedido_id":2,"status":"pago"}, sem assinatura
+        {"recebido":true,"pedido":{"id":2,"status":"pago"}}
+--F-06  30 senhas erradas na conta da Ana                    → 30 401 (nenhum 429)
+```
+
+**Correção F-01** — comparar o dono, só em `lib/acesso.ts` (D-01; a frente `corrige-acesso`, #8, cuida disto):
+
+```ts
+export function podeVerPedido(sessao: Sessao | null, pedido: DonoDoPedido): boolean {
+  if (!modoSeguro()) return sessao !== null && pedido.usuario_id > 0; // FALHA PLANTADA F-01 — ver docs/falhas/F-01.md
+  return sessao !== null && (pedido.usuario_id === sessao.id || ehAdmin(sessao));
+}
+```
+
+Manter a resposta **404** (e não 403) para o pedido alheio, como as rotas já fazem, para não revelar quais ids
+existem.
+
+### 4.2 F-02 — correção
+
+```ts
+export function podeAdministrar(sessao: Sessao | null): boolean {
+  if (!modoSeguro()) return sessao !== null; // FALHA PLANTADA F-02 — ver docs/falhas/F-02.md
+  return ehAdmin(sessao);
+}
+```
+
+As três chamadas já devolvem 403 (API) e `notFound()` (tela) quando `podeAdministrar` é falso; nada muda nas rotas.
+
+### 4.3 F-03 — prova no build de produção e correção
+
+Medido em 2026-12-04 08:13 UTC:
+
+`APP_MODO=vulneravel NEXT_PUBLIC_PAGAMENTOS_CHAVE=demo_falso_pk_nao_e_chave_real npm run build`, depois `next start`:
+
+```text
+$ grep -rl demo_falso_pk_nao .next/static
+.next/static/chunks/327havfhk5y0-.js
+$ curl -s -o c.js -w '%{http_code}\n' http://127.0.0.1:3201/_next/static/chunks/327havfhk5y0-.js   # sem cookie
+200
+$ grep -o 'demo_falso_pk_[a-z_]*' c.js
+demo_falso_pk_nao_e_chave_real
+```
+
+O nome do arquivo muda a cada build. O teste `F-03` usa uma marca aleatória por execução, o que prova que o valor
+veio do ambiente do build.
+
+Um `if (modoSeguro())` no componente cliente **não resolve**: a cópia de `NEXT_PUBLIC_*` é feita no build, nos dois
+modos (ver `docs/falhas/F-03.md`, "Atenção para a correção"). Recomendo o caminho 1 de lá: o segredo vive só no
+servidor, com nome sem `NEXT_PUBLIC_`, e o servidor abre a cobrança.
+
+```ts
+// lib/pagamentos-servidor.ts — só importado por rotas (nunca por 'use client')
+import 'server-only';
+export function chavePagamentos(): string {
+  const chave = process.env.PAGAMENTOS_CHAVE;
+  if (!chave) throw new Error('PAGAMENTOS_CHAVE não definido. Veja o .env.example.');
+  return chave;
+}
+// app/api/pedidos/route.ts — a rota não lê mais `x-pagamentos-chave`
+const cobranca = abrirCobrancaSimulada(pedido.id, chavePagamentos());
+```
+
+Num caso real, **trocar a chave no provedor** é obrigatório: a antiga ficou em todo build e cache que serviu o JS.
+
+### 4.4 F-04 — correção
+
+```ts
+// app/api/webhooks/pagamento/route.ts — antes do JSON.parse
+const recebida = Buffer.from(req.headers.get('x-assinatura') ?? '', 'hex');
+const esperada = createHmac('sha256', segredoWebhook()).update(corpoBruto).digest();
+if (recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) {
+  return NextResponse.json({ erro: 'Assinatura inválida.' }, { status: 401 });
+}
+// lib/pagamentos.ts — dentro da transação, antes do UPDATE
+const reservado = db
+  .prepare('INSERT INTO eventos_webhook (id, recebido_em) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
+  .run(eventoId, agora.toISOString());
+if (reservado.changes === 0) return 'evento_repetido'; // 200 sem efeito
+```
+
+E `UNIQUE` em `pagamentos.evento_id` como segunda barreira (`db/schema.sql:64`).
+
+### 4.5 F-05 — correção
+
+```ts
+const sql =
+  'SELECT id, restaurante_id, nome, descricao, preco_centavos FROM pratos ' +
+  'WHERE nome LIKE @termo OR descricao LIKE @termo ORDER BY id';
+return obterDb().prepare(sql).all({ termo: `%${busca}%` }) as PratoBuscado[];
+```
+
+Com o parâmetro, `d'água` deixa de quebrar (hoje dá `SQLITE_ERROR` e 500) e o payload `UNION` vira texto comum.
+
+### 4.6 F-06 — correção
+
+Um módulo único consultado **antes** de `autenticar` (`app/api/login/route.ts:27`), com chave por IP e por conta:
+
+```ts
+// lib/limite.ts
+const JANELA_MS = 15 * 60_000;
+const MAX_FALHAS = 5;
+export function bloqueado(chave: string, agora = Date.now()): number | null { /* segundos até liberar, ou null */ }
+export function registrarFalha(chave: string, agora = Date.now()): void { /* … */ }
+// na rota: se bloqueado(`ip:${ip}`) ?? bloqueado(`conta:${email}`) → 429 com Retry-After
+```
+
+Em memória basta para o app local; com mais de uma instância, o contador vai para o banco. Registrar as falhas
+sem o e-mail completo no log (SEG-C-11).
+
+### 4.7 F-07 — correção
+
+`npm install jsonwebtoken@^9.0.3` (a única versão corrigida que o npm oferece), revisar `lib/sessao.ts` contra as
+mudanças da v9 e manter `algorithms: ['HS256']` no `verify`. Ligar `npm audit --omit=dev --audit-level=high` no CI
+(o placar já mede: a linha F-07 vira PASS quando o audit de produção zera altas e críticas). Preservar o estado
+vulnerável na tag `v0.1-vulneravel` antes (exceção da D-01).
+
+### 4.8 N-01 — cabeçalhos ausentes (SEG-C-10) · não plantado
+
+Medido em `next start` (build de produção), 2026-12-04 08:13 UTC. Para `/login`, `/cardapio` e `/api/pratos`,
+`curl -s -D - -o /dev/null <url> | grep -iE 'x-frame|x-content-type|referrer-policy|permissions-policy|content-security|strict-transport'`
+não devolve **nenhuma** linha; a resposta tem só `HTTP/1.1 200 OK` e cabeçalhos de cache e conteúdo. O
+`next dev` dá o mesmo resultado. (`X-Powered-By` já está desligado: `next.config.ts:6`.)
+
+Correção, num lugar só (`next.config.ts`), CSP primeiro em modo de relatório, como pede a checklist:
+
+```ts
+async headers() {
+  return [{
+    source: '/:path*',
+    headers: [
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      { key: 'Content-Security-Policy-Report-Only', value: "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+    ],
+  }];
+},
+```
+
+Pela D-01, se a frente preferir alternar por modo, a decisão fica em `lib/modo.ts`; cabeçalho não carrega segredo,
+então ligá-los nos dois modos também é defensável.
+
+### 4.9 N-02 — login e logout sem CSRF (SEG-C-03) · não plantado
+
+As rotas que mudam estado com cookie (`POST /api/pedidos` e o cancelamento) chamam `mesmaOrigem` (`lib/origem.ts`) e
+recusam pedido de outro site (medido: `sec-fetch-site: same-site` no cancelamento → **403**). Login e logout não:
+
+```text
+$ curl -s -D - -o /dev/null -H 'content-type: application/json' \
+    -H 'origin: http://atacante.exemplo.test' -H 'sec-fetch-site: cross-site' \
+    -d '{"email":"bruno@exemplo.test","senha":"senha-demo-123"}' $B/api/login
+HTTP/1.1 200 OK
+set-cookie: sessao=<token>; Path=/; Expires=Fri, 04 Dec 2026 16:13:23 GMT; Max-Age=28800; HttpOnly; SameSite=lax
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'origin: http://atacante.exemplo.test' \
+    -H 'sec-fetch-site: cross-site' $B/api/logout
+200
+```
+
+Login CSRF: uma página de terceiro envia o formulário com as credenciais do **atacante**; a vítima passa a usar a
+conta dele, e o endereço e os pedidos que fizer ficam visíveis para ele. O `SameSite=lax` não ajuda, porque o login
+não depende de cookie anterior. Um `fetch` de outro site com `content-type: application/json` esbarra no preflight
+de CORS, que o app não libera; o vetor prático é um `<form enctype="text/plain">`, cujo corpo pode ser montado para
+formar um JSON válido — a rota usa `req.json()` e não confere o `content-type`. **[não conferido no navegador]**:
+a prova acima é por `curl`.
+
+Correção: a mesma defesa que as outras rotas já usam, no início dos dois handlers:
+
+```ts
+if (!mesmaOrigem(req)) {
+  return NextResponse.json({ erro: 'Origem não permitida.' }, { status: 403 });
+}
+```
+
+(o `POST()` do logout passa a receber `req: Request`). Exigir `content-type: application/json` também corta o
+formulário simples.
+
+### 4.10 N-03 — logout não invalida o token · não plantado
+
+```text
+login como Bruno → guarda o token do cookie
+POST /api/logout                          → 200 (o cookie é apagado)
+GET /api/pedidos com o token guardado     → 200
+```
+
+O JWT é sem estado e vale 8 h (`lib/sessao.ts:24`); o logout só pede ao navegador para apagar o cookie
+(`app/api/logout/route.ts:6`). Quem copiou o token antes (máquina compartilhada, extensão, proxy) continua dentro.
+Correção: versão de sessão por usuário, conferida no `lerToken`:
+
+```ts
+// usuarios.sessao_versao INTEGER NOT NULL DEFAULT 0; o JWT leva `ver`
+// logout: UPDATE usuarios SET sessao_versao = sessao_versao + 1 WHERE id = ? (conferir info.changes === 1)
+// lerToken: rejeita se carga.ver !== versão atual do usuário
+```
+
+Alternativa mais barata: validade curta (ex.: 30 min) com renovação.
+
+### 4.11 N-04 — `vitest` com avisos crítico e moderado (dev) · não plantado
+
+`npm audit` sem `--omit=dev` (seção 5) acusa `vitest` (crítica, via `tinypool` e `@vitest/mocker`). Não vai para o
+app servido nem para o bundle, por isso a F-07 continua sendo a única falha de produção. O risco é na bancada e no
+CI. Correção: subir o `vitest` para a versão que o `npm audit` indica (`5.1.2`, major), numa frente própria, com a
+suíte inteira verde antes e depois. **[não conferido]**: se a configuração deste repositório (`pool: 'forks'`, sem
+modo navegador) alcança os caminhos vulneráveis.
+
+## 5. Dependências: `npm audit` (2026-12-04 08:12 UTC, SHA `5f73acd`, Node 22.23.5, npm 11.19.0, após `npm ci`)
+
+**Produção (`npm audit --omit=dev`), exit 1:**
+
+```text
+jsonwebtoken  <=8.5.1
+Severity: high
+  GHSA-8cf7-32gw-wr33  unrestricted key type could lead to legacy keys usage
+  GHSA-hjrf-2m68-5959  insecure implementation of key retrieval function (RSA → HMAC)
+  GHSA-qwph-4952-7xr6  signature validation bypass due to insecure default algorithm in jwt.verify()
+fix available via `npm audit fix --force` → jsonwebtoken@9.0.3 (breaking change)
+1 high severity vulnerability
+```
+
+Resumo: **1 alta** de produção, só no `jsonwebtoken` (F-07). Nenhuma crítica de produção. Igual à medição de
+2026-12-03 em `docs/falhas/F-07.md`.
+
+**Tudo, incluindo dev (`npm audit`):** 4 vulnerabilidades — 2 críticas (`vitest`, `tinypool`), 1 alta
+(`jsonwebtoken`), 1 moderada (`@vitest/mocker`). As de dev são o achado N-04.
+
+## 6. Placar reexecutável (`npm run auditoria`, SEG-C-14)
+
+`scripts/auditoria.ts` roda as provas de `tests/seguranca/` com o Vitest (relatório JSON), descobre cada teste
+**pelo nome** do primeiro `describe` — o ID `F-0N` e o modo (`modo vulneravel` ou `modo seguro`) — e lê o controle
+SEG-C na tabela de `docs/falhas/README.md`. Não há lista fixa: um `describe('F-0N — modo seguro: …')` acrescentado
+por uma frente `corrige-*` entra sozinho. A F-07, que não alterna por modo (D-01), é medida pelo
+`npm audit --omit=dev`.
+
+Leitura de cada célula (estado do **controle** naquele modo):
+
+| Modo | Célula | Quando |
+|---|---|---|
+| vulnerável | `FALHA` | a prova "a falha existe" passou (o esperado pela D-01) |
+| vulnerável | `ERRO` | a prova do vulnerável quebrou — o placar sai com código 1 |
+| seguro | `PASS` / `FALHA` | os testes `modo seguro` passaram / algum falhou |
+| seguro | `não implementado` | ainda não há teste `modo seguro` para a falha |
+| qualquer | `não medido` | sem teste e sem medição alternativa (ex.: `npm audit` sem rede) |
+
+Sai com 0 quando mediu (mesmo com `FALHA`, que é o retrato atual) e com 1 quando a medição falhou (Vitest sem
+relatório, arquivo de prova que não carrega, prova do vulnerável quebrada).
+
+Saída medida em 2026-12-04 08:14 UTC, nesta branch sobre `5f73acd` (5,3 s):
+
+```text
+ID   · controle · modo vulnerável · modo seguro      · nota
+F-01 · SEG-C-01 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
+F-02 · SEG-C-02 · FALHA           · não implementado · testes vulnerável 4/4 · seguro 0
+F-03 · SEG-C-05 · FALHA           · não implementado · testes vulnerável 1/1 · seguro 0
+F-04 · SEG-C-06 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
+F-05 · SEG-C-04 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
+F-06 · SEG-C-07 · FALHA           · não implementado · testes vulnerável 2/2 · seguro 0
+F-07 · SEG-C-09 · FALHA           · FALHA            · npm audit --omit=dev: 0 crítica(s), 1 alta(s) (jsonwebtoken); não alterna por modo (D-01)
+
+Modo vulnerável: 7 FALHA · 0 PASS | Modo seguro: 0 PASS · 1 FALHA · 6 não implementado
+```
+
+**Visto funcionar nos outros caminhos** (arquivo temporário `tests/seguranca/zz-temporario.test.ts`, apagado
+depois): com um `describe('F-01 — modo seguro: …')` verde, a linha F-01 virou `PASS`; com um
+`describe('F-02 — modo seguro: …')` vermelho, `FALHA`; com um teste vermelho em `F-05 — modo vulneravel`, a F-05
+virou `ERRO` e o placar saiu com **1**; com um arquivo que lança ao carregar, o placar listou
+`arquivo de prova não carregou`. Nenhuma linha do script cita F-01…F-07.
+
+Os achados N-01 a N-04 **não** estão no placar: não têm teste em `tests/seguranca/` (esta frente não toca testes).
+Quando a correção de cada um trouxer o teste com o nome no padrão `N-0N — modo …`, ele precisa também de uma linha
+no catálogo `docs/falhas/README.md` para ganhar o controle; sem ela, aparece como `(fora do catálogo)`.
+
+## 7. Controles da checklist SEG
+
+| Controle | Situação no SHA `5f73acd` (modo vulnerável) | Evidência |
+|---|---|---|
+| SEG-C-01 Autorização perto do dado | **FALHA** | F-01. A lista `GET /api/pedidos` filtra o dono no SQL (`lib/pedidos.ts:47`) — correto |
+| SEG-C-02 Papel nas rotas privilegiadas | **FALHA** | F-02. O módulo único existe (`lib/acesso.ts`), só a regra está errada |
+| SEG-C-03 CSRF em POST com cookie | **Parcial** | `mesmaOrigem` em `POST /api/pedidos` e no cancelamento (403 medido); falta em login/logout (N-02) |
+| SEG-C-04 Injeção | **FALHA** | F-05. Todo o resto do SQL usa `?` (conferido em `lib/*.ts`) |
+| SEG-C-05 Segredo fora do cliente | **FALHA** | F-03. `SESSAO_SEGREDO` e `WEBHOOK_SEGREDO` não têm `NEXT_PUBLIC_` |
+| SEG-C-06 Webhook assinado e idempotente | **FALHA** | F-04 |
+| SEG-C-07 Limite de tentativas | **FALHA** | F-06; o webhook anônimo que escreve também não tem limite (fecha com a assinatura da F-04) |
+| SEG-C-08 Comparação e geração de segredo | **PASS** | `timingSafeEqual` em `lib/senha.ts:36`; sal por `randomBytes` em `lib/senha.ts:23`. Ver N-03 (revogação) |
+| SEG-C-09 Dependências | **FALHA** | F-07 (produção); N-04 (dev). Não há portão de audit no CI (`.github/workflows/ci.yml`) |
+| SEG-C-10 Cabeçalhos de segurança | **FALHA** | N-01 |
+| SEG-C-11 Dado pessoal em log | **PASS** | Nenhum `console.*` em `app/` ou `lib/`; `db/reset.ts` só loga o caminho do banco e a mensagem do erro. Login responde "E-mail ou senha inválidos." sem dizer qual errou, e o hash fantasma (`lib/usuarios.ts:9`) iguala o tempo |
+| SEG-C-12 Senha | **PASS** | scrypt com sal de 16 bytes e mínimo de 8 caracteres (`lib/senha.ts:4`, `:19-26`) |
+| SEG-C-13 Rotas de teste | **PASS** | Nenhuma rota de depuração em `app/` (`find app -type d` sem `debug`/`teste`) |
+| SEG-C-14 Verificação reexecutável | **PASS** a partir deste PR | `npm run auditoria` (seção 6) |
+
+## 8. Não medido
+
+- **Exploração no navegador:** todos os achados foram provados por teste e `curl`. O login CSRF (N-02) e o
+  clickjacking (N-01) não foram demonstrados com uma página atacante real.
+- **N-04:** se a configuração do Vitest deste repositório alcança os caminhos vulneráveis de `tinypool` e
+  `@vitest/mocker`.
+- **F-07:** a forja de token não foi tentada (o app usa HS256 com `algorithms` fixo); a gravidade de contexto é
+  análise, não exploração.
+- **Placar no CI:** o script foi medido na bancada; a execução no CI é a do próprio PR (passo "Placar de auditoria").
+- **Negação de serviço:** o custo do scrypt sob muitas tentativas de login (citado na F-06) não foi medido.
+- **Caminho `seguro`:** ainda não existe para nenhuma falha; o placar mede quando as frentes `corrige-*` entrarem.
+- **Hospedagem, TLS, `Strict-Transport-Security` e cookie `secure`:** só fazem sentido com HTTPS, que o app local
+  não tem.
+
+## 9. Propostas de ajuste fora da fronteira desta frente
+
+- `docs/falhas/README.md` e `docs/falhas/F-07.md` citam `package.json:21` para o `jsonwebtoken`. Com o script
+  `auditoria` acrescentado por este PR, a linha passa a **`package.json:22`**. Proposta: a próxima frente que tocar
+  `docs/falhas/` atualiza a referência (ou cita a chave `dependencies.jsonwebtoken`, que não muda com a linha).
+- Catalogar N-01 a N-04 em `docs/falhas/README.md` como "achados não plantados", para o placar dar o controle
+  quando os testes deles existirem.
