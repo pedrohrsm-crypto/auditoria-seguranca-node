@@ -19,3 +19,17 @@ export function listarCardapio(): Restaurante[] {
       .map(({ id, nome, descricao, preco_centavos }) => ({ id, nome, descricao, preco_centavos })),
   }));
 }
+
+/** Prato achado pela busca, com o restaurante a que pertence. */
+export type PratoBuscado = Prato & { restaurante_id: number };
+
+/**
+ * Busca de pratos pelo nome ou pela descrição (`GET /api/pratos?busca=` e o campo de busca de `/cardapio`).
+ * Busca vazia devolve todos os pratos.
+ */
+export function buscarPratos(busca: string): PratoBuscado[] {
+  const sql =
+    `SELECT id, restaurante_id, nome, descricao, preco_centavos FROM pratos ` +
+    `WHERE nome LIKE '%${busca}%' OR descricao LIKE '%${busca}%' ORDER BY id`; // FALHA PLANTADA F-05 — ver docs/falhas/F-05.md
+  return obterDb().prepare(sql).all() as PratoBuscado[];
+}

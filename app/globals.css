@@ -213,3 +213,49 @@ h2 {
   color: var(--cor-erro-texto);
   background: var(--cor-erro-fundo);
 }
+
+.formulario-largo {
+  max-width: none;
+}
+
+.campo-quantidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  width: 100%;
+  font-weight: 400;
+}
+
+.linha-quantidade {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.formulario .linha-quantidade input {
+  width: 4.5rem;
+}
+
+.busca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-1);
+  margin-bottom: var(--espaco-4);
+  font-weight: 600;
+}
+
+.busca-linha {
+  display: flex;
+  gap: var(--espaco-2);
+}
+
+.busca-linha input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: 0.0625rem solid var(--cor-borda);
+  border-radius: var(--raio);
+}

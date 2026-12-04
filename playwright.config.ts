@@ -28,6 +28,7 @@ export default defineConfig({
       APP_MODO: 'seguro',
       DB_ARQUIVO: 'dados/e2e.db',
       SESSAO_SEGREDO: 'demo_falso_somente_e2e',
+      NEXT_PUBLIC_PAGAMENTOS_CHAVE: 'demo_falso_pk_somente_e2e',
     },
   },
 });

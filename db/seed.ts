@@ -1,4 +1,5 @@
 import type { Banco } from '../lib/db.ts';
+import { exigirUmaLinha } from '../lib/linhas.ts';
 import { gerarHashSenha } from '../lib/senha.ts';
 
 /** Senha única de demonstração, documentada no README. Não é segredo: é dado fictício de estudo. */
@@ -46,10 +47,6 @@ const PEDIDOS: {
   { id: 4, usuario_id: 2, status: 'cancelado', endereco: 'Avenida Fictícia, 42 — Centro Demo', criado_em: '2026-12-02T13:45:00Z', itens: [{ prato_id: 3, quantidade: 1 }] },
 ];
 
-function exigirUmaLinha(changes: number, oque: string): void {
-  if (changes !== 1) throw new Error(`Seed: esperava 1 linha em ${oque}, gravou ${changes}.`);
-}
-
 /** Povoa um banco recém-criado pelo schema. Só dados fictícios (`@exemplo.test`). */
 export async function semear(db: Banco): Promise<void> {
   // O hash é assíncrono; calcula antes da transação (que é síncrona).
@@ -70,6 +67,9 @@ export async function semear(db: Banco): Promise<void> {
   );
   const inserirItem = db.prepare(
     'INSERT INTO itens_pedido (pedido_id, prato_id, quantidade, preco_unitario_centavos) VALUES (?, ?, ?, ?)',
+  );
+  const inserirPagamento = db.prepare(
+    'INSERT INTO pagamentos (pedido_id, evento_id, valor_centavos, recebido_em) VALUES (?, ?, ?, ?)',
   );
 
   db.transaction(() => {
@@ -94,6 +94,13 @@ export async function semear(db: Banco): Promise<void> {
           `itens_pedido(${pedido.id})`,
         );
       });
+      // Pedido pago chega pago pelo webhook: um pagamento registrado, com evento fictício.
+      if (pedido.status === 'pago') {
+        exigirUmaLinha(
+          inserirPagamento.run(pedido.id, `evt_seed_${pedido.id}`, total_centavos, pedido.criado_em).changes,
+          `pagamentos(${pedido.id})`,
+        );
+      }
     }
   })();
 }
