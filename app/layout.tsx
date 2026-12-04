@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ehAdmin } from '../lib/acesso';
 import { modoApp } from '../lib/modo';
 import { sessaoDaPagina } from '../lib/sessao-pagina';
 import { BotaoSair } from './botao-sair';
@@ -29,7 +30,7 @@ export default async function LayoutRaiz({ children }: { children: ReactNode }) 
               <Link href="/cardapio">Cardápio</Link>
               <Link href="/checkout">Fazer pedido</Link>
               <Link href="/pedidos">Meus pedidos</Link>
-              {sessao?.papel === 'admin' ? <Link href="/admin">Administração</Link> : null}
+              {ehAdmin(sessao) ? <Link href="/admin">Administração</Link> : null}
               {sessao ? (
                 <>
                   <span className="usuario">{sessao.nome}</span>

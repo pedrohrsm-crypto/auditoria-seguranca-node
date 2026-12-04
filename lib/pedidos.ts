@@ -1,4 +1,5 @@
 import { obterDb } from './db';
+import { exigirUmaLinha } from './linhas';
 
 export type StatusPedido = 'aguardando_pagamento' | 'pago' | 'cancelado';
 
@@ -129,10 +130,6 @@ export function cancelarPedido(id: number): ResultadoCancelar {
 export type ItemNovo = { prato_id: number; quantidade: number };
 
 export class ErroPedido extends Error {}
-
-function exigirUmaLinha(changes: number, oque: string): void {
-  if (changes !== 1) throw new Error(`${oque}: ${changes} linhas afetadas, esperava 1.`);
-}
 
 /**
  * Cria um pedido `aguardando_pagamento` do usuário, com preços lidos do banco (nunca do cliente).

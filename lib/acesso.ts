@@ -13,7 +13,15 @@ export function podeVerPedido(sessao: Sessao | null, pedido: DonoDoPedido): bool
   return sessao !== null && pedido.usuario_id > 0; // FALHA PLANTADA F-01 — ver docs/falhas/F-01.md
 }
 
-/** Quem pode usar a área de administração (todos os pedidos, cancelar). Deveria ser só o papel `admin`. */
+/** Quem usa a área de administração (todos os pedidos, cancelar). A correção da F-02 deve chamar `ehAdmin`. */
 export function podeAdministrar(sessao: Sessao | null): boolean {
   return sessao !== null; // FALHA PLANTADA F-02 — ver docs/falhas/F-02.md
+}
+
+/**
+ * A regra do papel administrador, num lugar só. Hoje decide apenas se o menu mostra o link "Administração";
+ * esconder o link não é controle de acesso (a rota confere com `podeAdministrar`).
+ */
+export function ehAdmin(sessao: Sessao | null): boolean {
+  return sessao?.papel === 'admin';
 }

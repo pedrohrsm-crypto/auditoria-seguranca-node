@@ -1,6 +1,7 @@
 // Prova da F-05 (injeção de SQL na busca do cardápio) — ver docs/falhas/F-05.md
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GET as getPratos } from '../../app/api/pratos/route';
+import { buscarPratos } from '../../lib/cardapio';
 import { modoSeguro } from '../../lib/modo';
 import { prepararBancoTemporario } from '../banco-temporario';
 import { ligarModoVulneravel } from './apoio';
@@ -39,5 +40,9 @@ describe('F-05 — modo vulneravel: a falha existe', () => {
     expect(emails).toEqual(expect.arrayContaining(['ana@exemplo.test', 'bruno@exemplo.test', 'admin@exemplo.test']));
     const hashes = pratos.map((p) => p.descricao).filter((d) => d.startsWith('scrypt$'));
     expect(hashes).toHaveLength(3);
+  });
+
+  it("primeiro sinal: uma busca legítima com apóstrofo (d'água) quebra o SQL", () => {
+    expect(() => buscarPratos("d'água")).toThrow(/SQLITE_ERROR|syntax error|unrecognized token/i);
   });
 });

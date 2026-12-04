@@ -1,4 +1,5 @@
 import type { Banco } from '../lib/db.ts';
+import { exigirUmaLinha } from '../lib/linhas.ts';
 import { gerarHashSenha } from '../lib/senha.ts';
 
 /** Senha única de demonstração, documentada no README. Não é segredo: é dado fictício de estudo. */
@@ -45,10 +46,6 @@ const PEDIDOS: {
   { id: 3, usuario_id: 2, status: 'pago', endereco: 'Avenida Fictícia, 42 — Centro Demo', criado_em: '2026-11-25T20:05:00Z', itens: [{ prato_id: 4, quantidade: 1 }, { prato_id: 5, quantidade: 2 }] },
   { id: 4, usuario_id: 2, status: 'cancelado', endereco: 'Avenida Fictícia, 42 — Centro Demo', criado_em: '2026-12-02T13:45:00Z', itens: [{ prato_id: 3, quantidade: 1 }] },
 ];
-
-function exigirUmaLinha(changes: number, oque: string): void {
-  if (changes !== 1) throw new Error(`Seed: esperava 1 linha em ${oque}, gravou ${changes}.`);
-}
 
 /** Povoa um banco recém-criado pelo schema. Só dados fictícios (`@exemplo.test`). */
 export async function semear(db: Banco): Promise<void> {
