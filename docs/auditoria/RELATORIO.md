@@ -5,9 +5,9 @@
 
 | Campo | Valor |
 |---|---|
-| Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:15 UTC) |
-| SHA auditado | `5f73acd` (`main` do dia). O código do app é idêntico ao do merge do PR #15 (`129fb88`): o único commit entre os dois muda `docs/BOARD.md` |
-| Modo | `APP_MODO=vulneravel` (caminho das falhas) e leitura do caminho `seguro`, que ainda não existe |
+| Data da auditoria | 2026-12-04 (medições entre 08:12 e 08:28 UTC) |
+| SHA auditado | **`8fdf8d9`** (`main` do dia, depois do merge do PR #17, `corrige-acesso`). A exploração por `curl` (seção 4) foi feita às 08:13 sobre `5f73acd`; entre os dois SHAs só mudaram `lib/acesso.ts`, `app/admin/page.tsx`, `app/pedidos/[id]/not-found.tsx`, testes, e2e e docs — o caminho `vulneravel` de F-01/F-02 segue provado pelos testes no `8fdf8d9`, e os arquivos das demais provas não mudaram (`git diff 5f73acd 8fdf8d9`) |
+| Modo | `APP_MODO=vulneravel` (caminho das falhas) e o caminho `seguro`, que no `8fdf8d9` existe só para F-01 e F-02 |
 | Bancada | Node 22.23.5, npm 11.19.0, Linux; `next dev` e `next build` + `next start` locais |
 | Auditor | frente `relatorio-auditoria` (#7) |
 | Referências | `docs/auditoria/CHECKLIST-SEG.md` (SEG-C-01 a 14), OWASP Top 10 2021, CVSS 3.1 |
@@ -29,11 +29,11 @@ Pela escala do CVSS 3.1: **5 achados Altos, 5 Médios e 1 Baixo**; nenhum Críti
 restrita à leitura (o driver roda uma instrução por consulta) e o pagamento é simulado.
 
 O placar `npm run auditoria` (SEG-C-14) mostra hoje **7 FALHA no modo vulnerável** e, no modo seguro,
-**0 PASS · 1 FALHA · 6 não implementado**. É o retrato **antes** das frentes `corrige-*`; o mesmo comando mede o
-depois.
+**2 PASS · 1 FALHA · 4 não implementado**: F-01 e F-02 já estão bloqueadas no modo seguro (PR #17); as demais
+aguardam as frentes `corrige-*`, e o mesmo comando mede cada uma quando entrar.
 
-**O que fazer primeiro:** F-05 e F-04 (exploráveis sem login, com efeito no banco e no dinheiro), depois F-01/F-02
-(dado pessoal de todos os clientes) e F-03 (trocar a chave no provedor, além de tirá-la do bundle). N-01 e N-02
+**O que fazer primeiro:** F-05 e F-04 (exploráveis sem login, com efeito no banco e no dinheiro; já em execução
+na frente `corrige-webhook-injecao`, #9), depois F-06 e F-03 (trocar a chave no provedor, além de tirá-la do bundle). N-01 e N-02
 custam poucas linhas e devem entrar junto das correções.
 
 ## 2. Escopo e método
@@ -44,7 +44,7 @@ custam poucas linhas e devem entrar junto das correções.
   `scripts/auditoria.ts` e o script `auditoria` do `package.json`.
 - **Checklist:** os 14 controles da `CHECKLIST-SEG.md` foram aplicados um a um (seção 5).
 - **Prova:** cada achado tem um teste (`tests/seguranca/F-0N.test.ts`) ou um comando com a saída medida nesta data.
-  Linhas citadas como `arquivo:linha` foram conferidas com `git show 5f73acd:<arquivo> | sed -n '<linha>p'`.
+  Linhas citadas como `arquivo:linha` foram conferidas com `git show 8fdf8d9:<arquivo> | sed -n '<linha>p'`.
 - **Gravidade:** vetor CVSS 3.1 base, com a justificativa numa linha; a faixa (Crítica ≥ 9,0; Alta 7,0–8,9;
   Média 4,0–6,9; Baixa 0,1–3,9) vem da nota. Onde o pagamento é simulado, avaliei o impacto **como se o provedor
   fosse real**, salvo quando dito.
@@ -56,10 +56,10 @@ custam poucas linhas e devem entrar junto das correções.
 Legenda da coluna Prova: **T** = teste em `tests/seguranca/` (roda no `npm test` e no `npm run auditoria`);
 **C** = comando medido em 2026-12-04 nesta bancada (saída na seção 4).
 
-| ID | Título | Gravidade (CVSS 3.1) | Controle | OWASP 2021 | Arquivo:linha (SHA `5f73acd`) | Prova | Correção recomendada |
+| ID | Título | Gravidade (CVSS 3.1) | Controle | OWASP 2021 | Arquivo:linha (SHA `8fdf8d9`) | Prova | Correção recomendada |
 |---|---|---|---|---|---|---|---|
-| F-01 | Cliente lê pedido de outro cliente trocando o id (IDOR) | **Média 6,5** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` — qualquer conta lê nome, e-mail e endereço de todos os clientes; não altera nada | SEG-C-01 | A01 | `lib/acesso.ts:13` (chamado em `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) | T `F-01 — modo vulneravel`; C 4.1 | 4.1 |
-| F-02 | Área de administração sem verificação de papel | **Alta 7,1** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N` — qualquer conta lista todos os pedidos com e-mail (C:H) e cancela pedido alheio (I:L) | SEG-C-02 | A01 | `lib/acesso.ts:18` (chamado em `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:14`) | T `F-02 — modo vulneravel`; C 4.1 | 4.2 |
+| F-01 | Cliente lê pedido de outro cliente trocando o id (IDOR) | **Média 6,5** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` — qualquer conta lê nome, e-mail e endereço de todos os clientes; não altera nada | SEG-C-01 | A01 | `lib/acesso.ts:19` (chamado em `app/api/pedidos/[id]/route.ts:17`, `app/pedidos/[id]/page.tsx:16`) | T `F-01 — modo vulneravel`; C 4.1 | 4.1 |
+| F-02 | Área de administração sem verificação de papel | **Alta 7,1** `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N` — qualquer conta lista todos os pedidos com e-mail (C:H) e cancela pedido alheio (I:L) | SEG-C-02 | A01 | `lib/acesso.ts:27` (chamado em `app/api/admin/pedidos/route.ts:12`, `app/api/admin/pedidos/[id]/cancelar/route.ts:16`, `app/admin/page.tsx:15`) | T `F-02 — modo vulneravel`; C 4.1 | 4.2 |
 | F-03 | Chave do provedor de pagamentos no bundle do navegador (`NEXT_PUBLIC_`) | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` — o JS que a contém é baixado sem login; o abuso no provedor não foi somado (adaptador simulado) | SEG-C-05 | A02 | `app/checkout/form-checkout.tsx:9` (enviada em `:44`) | T `F-03 — modo vulneravel`; C 4.3 | 4.3 |
 | F-04 | Webhook de pagamento sem assinatura e sem idempotência | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N` — qualquer um marca qualquer pedido como pago, e o mesmo evento gera pagamento em dobro | SEG-C-06 | A08 | `app/api/webhooks/pagamento/route.ts:21`, `lib/pagamentos.ts:40` | T `F-04 — modo vulneravel`; C 4.1 | 4.4 |
 | F-05 | Injeção de SQL na busca do cardápio | **Alta 7,5** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` — sem login, `UNION SELECT` lê qualquer tabela; escrita não, porque o `better-sqlite3` roda uma instrução por `prepare` | SEG-C-04 | A03 | `lib/cardapio.ts:33` | T `F-05 — modo vulneravel`; C 4.1 | 4.5 |
@@ -82,7 +82,7 @@ Comandos com o app em `APP_MODO=vulneravel` na porta 3200 (`next dev`) ou 3201 (
 
 ### 4.1 Reprodução (F-01, F-02, F-04, F-05, F-06) e correção da F-01
 
-Medido em 2026-12-04 08:13 UTC, `next dev`:
+Medido em 2026-12-04 08:13 UTC, `next dev`, sobre `5f73acd` (antes do PR #17; o caminho `vulneravel` não mudou):
 
 ```text
 --F-01  curl -b ana.txt $B/api/pedidos/3                     → 200 (pedido do Bruno)
@@ -94,28 +94,32 @@ Medido em 2026-12-04 08:13 UTC, `next dev`:
 --F-06  30 senhas erradas na conta da Ana                    → 30 401 (nenhum 429)
 ```
 
-**Correção F-01** — comparar o dono, só em `lib/acesso.ts` (D-01; a frente `corrige-acesso`, #8, cuida disto):
+**Correção F-01 — implementada no modo seguro pelo PR #17** (`lib/acesso.ts:16-18` no `8fdf8d9`): compara o dono
+ou o papel admin, só em `lib/acesso.ts`, e mantém o caminho plantado na linha 19 para o modo `vulneravel` (D-01):
 
 ```ts
-export function podeVerPedido(sessao: Sessao | null, pedido: DonoDoPedido): boolean {
-  if (!modoSeguro()) return sessao !== null && pedido.usuario_id > 0; // FALHA PLANTADA F-01 — ver docs/falhas/F-01.md
-  return sessao !== null && (pedido.usuario_id === sessao.id || ehAdmin(sessao));
+if (sessao === null) return false;
+if (modoSeguro()) {
+  return pedido.usuario_id === sessao.id || ehAdmin(sessao);
 }
+return pedido.usuario_id > 0; // FALHA PLANTADA F-01 — ver docs/falhas/F-01.md
 ```
 
-Manter a resposta **404** (e não 403) para o pedido alheio, como as rotas já fazem, para não revelar quais ids
-existem.
+A resposta continua **404** (e não 403) para o pedido alheio, para não revelar quais ids existem. Prova:
+`F-01 — modo seguro` 6/6 no placar (seção 6).
 
-### 4.2 F-02 — correção
+### 4.2 F-02 — correção (implementada no modo seguro pelo PR #17)
 
 ```ts
-export function podeAdministrar(sessao: Sessao | null): boolean {
-  if (!modoSeguro()) return sessao !== null; // FALHA PLANTADA F-02 — ver docs/falhas/F-02.md
+// lib/acesso.ts:23-28 no 8fdf8d9
+if (modoSeguro()) {
   return ehAdmin(sessao);
 }
+return sessao !== null; // FALHA PLANTADA F-02 — ver docs/falhas/F-02.md
 ```
 
-As três chamadas já devolvem 403 (API) e `notFound()` (tela) quando `podeAdministrar` é falso; nada muda nas rotas.
+No modo seguro a API devolve 403 ao cliente e a tela `/admin` o manda para `/pedidos` (`app/admin/page.tsx:15`).
+Prova: `F-02 — modo seguro` 6/6 no placar (seção 6).
 
 ### 4.3 F-03 — prova no build de produção e correção
 
@@ -294,7 +298,7 @@ CI. Correção: subir o `vitest` para a versão que o `npm audit` indica (`5.1.2
 suíte inteira verde antes e depois. **[não conferido]**: se a configuração deste repositório (`pool: 'forks'`, sem
 modo navegador) alcança os caminhos vulneráveis.
 
-## 5. Dependências: `npm audit` (2026-12-04 08:12 UTC, SHA `5f73acd`, Node 22.23.5, npm 11.19.0, após `npm ci`)
+## 5. Dependências: `npm audit` (2026-12-04 08:12 UTC sobre `5f73acd`, repetido às 08:28 sobre `8fdf8d9` com o mesmo resultado; Node 22.23.5, npm 11.19.0, após `npm ci`)
 
 **Produção (`npm audit --omit=dev`), exit 1:**
 
@@ -335,19 +339,21 @@ Leitura de cada célula (estado do **controle** naquele modo):
 Sai com 0 quando mediu (mesmo com `FALHA`, que é o retrato atual) e com 1 quando a medição falhou (Vitest sem
 relatório, arquivo de prova que não carrega, prova do vulnerável quebrada).
 
-Saída medida em 2026-12-04 08:14 UTC, nesta branch sobre `5f73acd` (5,3 s):
+Saída medida em 2026-12-04 08:28 UTC, nesta branch com a `main` `8fdf8d9` mesclada. Nenhuma linha do script mudou
+entre a primeira medição (08:14, sobre `5f73acd`, 6 "não implementado") e esta: os testes `modo seguro` do PR #17
+entraram sozinhos.
 
 ```text
 ID   · controle · modo vulnerável · modo seguro      · nota
-F-01 · SEG-C-01 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
-F-02 · SEG-C-02 · FALHA           · não implementado · testes vulnerável 4/4 · seguro 0
+F-01 · SEG-C-01 · FALHA           · PASS             · testes vulnerável 3/3 · seguro 6/6
+F-02 · SEG-C-02 · FALHA           · PASS             · testes vulnerável 4/4 · seguro 6/6
 F-03 · SEG-C-05 · FALHA           · não implementado · testes vulnerável 1/1 · seguro 0
 F-04 · SEG-C-06 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
 F-05 · SEG-C-04 · FALHA           · não implementado · testes vulnerável 3/3 · seguro 0
 F-06 · SEG-C-07 · FALHA           · não implementado · testes vulnerável 2/2 · seguro 0
 F-07 · SEG-C-09 · FALHA           · FALHA            · npm audit --omit=dev: 0 crítica(s), 1 alta(s) (jsonwebtoken); não alterna por modo (D-01)
 
-Modo vulnerável: 7 FALHA · 0 PASS | Modo seguro: 0 PASS · 1 FALHA · 6 não implementado
+Modo vulnerável: 7 FALHA · 0 PASS | Modo seguro: 2 PASS · 1 FALHA · 4 não implementado
 ```
 
 **Visto funcionar nos outros caminhos** (arquivo temporário `tests/seguranca/zz-temporario.test.ts`, apagado
@@ -362,10 +368,10 @@ no catálogo `docs/falhas/README.md` para ganhar o controle; sem ela, aparece co
 
 ## 7. Controles da checklist SEG
 
-| Controle | Situação no SHA `5f73acd` (modo vulnerável) | Evidência |
+| Controle | Situação no SHA `8fdf8d9` (modo vulnerável; modo seguro onde já existe) | Evidência |
 |---|---|---|
-| SEG-C-01 Autorização perto do dado | **FALHA** | F-01. A lista `GET /api/pedidos` filtra o dono no SQL (`lib/pedidos.ts:47`) — correto |
-| SEG-C-02 Papel nas rotas privilegiadas | **FALHA** | F-02. O módulo único existe (`lib/acesso.ts`), só a regra está errada |
+| SEG-C-01 Autorização perto do dado | **FALHA** no vulnerável · **PASS** no seguro | F-01 (seguro pelo PR #17). A lista `GET /api/pedidos` filtra o dono no SQL (`lib/pedidos.ts:47`) — correto |
+| SEG-C-02 Papel nas rotas privilegiadas | **FALHA** no vulnerável · **PASS** no seguro | F-02 (seguro pelo PR #17), no módulo único `lib/acesso.ts` |
 | SEG-C-03 CSRF em POST com cookie | **Parcial** | `mesmaOrigem` em `POST /api/pedidos` e no cancelamento (403 medido); falta em login/logout (N-02) |
 | SEG-C-04 Injeção | **FALHA** | F-05. Todo o resto do SQL usa `?` (conferido em `lib/*.ts`) |
 | SEG-C-05 Segredo fora do cliente | **FALHA** | F-03. `SESSAO_SEGREDO` e `WEBHOOK_SEGREDO` não têm `NEXT_PUBLIC_` |
@@ -389,7 +395,8 @@ no catálogo `docs/falhas/README.md` para ganhar o controle; sem ela, aparece co
   análise, não exploração.
 - **Placar no CI:** o script foi medido na bancada; a execução no CI é a do próprio PR (passo "Placar de auditoria").
 - **Negação de serviço:** o custo do scrypt sob muitas tentativas de login (citado na F-06) não foi medido.
-- **Caminho `seguro`:** ainda não existe para nenhuma falha; o placar mede quando as frentes `corrige-*` entrarem.
+- **Caminho `seguro` de F-03 a F-06:** ainda não existe; o placar mede quando as frentes `corrige-*` entrarem.
+  A exploração por `curl` do modo seguro de F-01/F-02 não foi refeita: a prova é a dos testes do PR #17.
 - **Hospedagem, TLS, `Strict-Transport-Security` e cookie `secure`:** só fazem sentido com HTTPS, que o app local
   não tem.
 
