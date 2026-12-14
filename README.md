@@ -107,6 +107,12 @@ Leitura: `FALHA` no modo vulnerável é o esperado (a falha existe e está prova
 provado. O relatório completo — achados, gravidade, correção recomendada e o que não foi medido — está em
 [`docs/auditoria/RELATORIO.md`](docs/auditoria/RELATORIO.md).
 
+## Competências
+
+**Principais:** Segurança de aplicações · Análise de vulnerabilidades · OWASP · Next.js · TypeScript
+
+**Também usadas:** Code review · SQLite · Testes automatizados · Playwright · GitHub Actions
+
 ## Decisões técnicas
 
 - **D-01 — modo duplo no mesmo código** ([#1](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/issues/1)).
