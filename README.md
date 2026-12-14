@@ -16,7 +16,7 @@ URL devolve "Pedido não encontrado".*
 
 ## Como rodar (só local)
 
-Requer Node ≥ 22.13 (`.nvmrc`: 22). Não precisa de compilador C++ nem de Visual Studio: o banco usa o módulo
+Requer Node 22, a partir do 22.13 (`.nvmrc`: 22). Não precisa de compilador C++ nem de Visual Studio: o banco usa o módulo
 nativo `node:sqlite`, que já vem no Node (D-04).
 
 ```bash

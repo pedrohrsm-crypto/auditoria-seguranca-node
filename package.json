@@ -4,7 +4,7 @@
   "private": true,
   "description": "Entrega Demo: app de delivery genérico com falhas de segurança plantadas para estudo. Só local.",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.13 <23"
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",

@@ -57,20 +57,36 @@ export function configurar(db: Banco): Banco {
 }
 
 /**
- * Roda `fn` numa transação (`BEGIN`/`COMMIT`; `ROLLBACK` se `fn` lançar, e o erro sobe). Único lugar das
+ * Roda `fn` numa transação (`BEGIN`/`COMMIT`). Se `fn` ou o `COMMIT` lançar, faz `ROLLBACK` e relança o erro
+ * original; se o próprio `ROLLBACK` lançar, sobe um `AggregateError` com os dois (nada é engolido). Único lugar das
  * transações do app: o `node:sqlite` não tem `db.transaction()`. `fn` é síncrona, como todo acesso ao banco.
  */
 export function emTransacao<T>(db: Banco, fn: () => T): T {
   db.exec('BEGIN');
-  let resultado: T;
   try {
-    resultado = fn();
+    const resultado = fn();
+    db.exec('COMMIT');
+    return resultado;
   } catch (erro) {
-    if (db.isTransaction) db.exec('ROLLBACK');
-    throw erro;
+    desfazer(db, erro);
   }
-  db.exec('COMMIT');
-  return resultado;
+}
+
+/**
+ * `ROLLBACK` depois de um erro, e relança. `isTransaction` só existe a partir do Node 22.16: no 22.13–22.15 vem
+ * `undefined` e o `ROLLBACK` roda sempre; só é pulado quando o SQLite afirma (`false`) que já não há transação.
+ */
+function desfazer(db: Banco, erro: unknown): never {
+  if (db.isTransaction !== false) {
+    try {
+      db.exec('ROLLBACK');
+    } catch (erroRollback) {
+      throw new AggregateError([erro, erroRollback], 'A transação falhou e o ROLLBACK também falhou.', {
+        cause: erro,
+      });
+    }
+  }
+  throw erro;
 }
 
 /**
