@@ -73,3 +73,54 @@ jobs:
       - name: E2E
         if: env.SEM_APP != '1'
         run: npm run e2e
+
+  # Guarda da D-04 (#24): o app instala e roda no Windows sem compilar módulo nativo (`npm ci` sem node-gyp).
+  windows:
+    name: Windows (npm ci, db:reset, test)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Banco de demonstração
+        run: npm run db:reset
+
+      - name: Testes
+        run: npm test
+
+  # Guarda do piso do `engines` (>=22.13): o `node:sqlite` sem flag e o `emTransacao` no Node mais antigo prometido.
+  node-minimo:
+    name: Node 22.13.0 (npm ci, db:reset, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Versão do Node
+        run: node -v
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Banco de demonstração
+        run: npm run db:reset
+
+      - name: Testes
+        run: npm test

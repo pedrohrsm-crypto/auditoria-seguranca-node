@@ -202,6 +202,11 @@ return obterDb().prepare(sql).all({ termo: `%${busca}%` }) as PratoBuscado[];
 
 Com o parâmetro, `d'água` deixa de quebrar (hoje dá `SQLITE_ERROR` e 500) e o payload `UNION` vira texto comum.
 
+> **Nota de 2026-12-14 (D-04, #24, PR #26):** o driver passou de `better-sqlite3` para o `node:sqlite`. Na tabela
+> (§3), "o `better-sqlite3` roda uma instrução por `prepare`" descreve o SHA `129fb88`. Com o `node:sqlite`, uma
+> segunda instrução injetada (`; DELETE …`) é ignorada em silêncio em vez de lançar erro; a escrita continua
+> impossível e a nota 7,5 (`I:N`) não muda. Medição em `docs/falhas/F-05.md`.
+
 ### 4.6 F-06 — correção
 
 Um módulo único consultado **antes** de `autenticar` ([`app/api/login/route.ts:27`](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/blob/129fb88/app/api/login/route.ts#L27)), com chave por IP e por conta:

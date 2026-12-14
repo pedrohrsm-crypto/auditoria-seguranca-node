@@ -12,6 +12,7 @@ export async function prepararBancoTemporario(): Promise<() => void> {
   await recriarBanco(arquivo);
   return () => {
     fecharDb();
-    rmSync(pasta, { recursive: true, force: true });
+    // `maxRetries`: no Windows o SQLite pode demorar a soltar o arquivo depois do `close` (EBUSY).
+    rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
 }

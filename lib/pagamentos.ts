@@ -1,4 +1,4 @@
-import { obterDb } from './db';
+import { emTransacao, obterDb } from './db';
 import { modoSeguro } from './modo';
 
 /**
@@ -26,7 +26,7 @@ export type ResultadoConfirmacao = 'pago' | 'pedido_inexistente' | 'pedido_cance
  */
 export function confirmarPagamento(eventoId: string, pedidoId: number, agora = new Date()): ResultadoConfirmacao {
   const db = obterDb();
-  return db.transaction((): ResultadoConfirmacao => {
+  return emTransacao(db, (): ResultadoConfirmacao => {
     const pedido = db.prepare('SELECT status, total_centavos FROM pedidos WHERE id = ?').get(pedidoId) as
       | { status: string; total_centavos: number }
       | undefined;
@@ -54,5 +54,5 @@ export function confirmarPagamento(eventoId: string, pedidoId: number, agora = n
       throw new Error(`Registrar pagamento do evento ${eventoId}: ${registrado.changes} linhas afetadas, esperava 1.`);
     }
     return 'pago';
-  })();
+  });
 }

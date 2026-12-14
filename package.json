@@ -4,7 +4,7 @@
   "private": true,
   "description": "Entrega Demo: app de delivery genérico com falhas de segurança plantadas para estudo. Só local.",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22.13 <23"
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -19,7 +19,6 @@
     "midia": "node --experimental-strip-types --no-warnings scripts/midia.ts"
   },
   "dependencies": {
-    "better-sqlite3": "13.2.0",
     "jsonwebtoken": "9.0.3",
     "next": "16.4.6",
     "react": "19.3.1",
@@ -27,7 +26,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "@types/better-sqlite3": "9.6.0",
     "@types/jsonwebtoken": "9.0.10",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",

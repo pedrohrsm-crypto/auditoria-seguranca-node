@@ -1,4 +1,4 @@
-import type { Banco } from '../lib/db.ts';
+import { emTransacao, type Banco } from '../lib/db.ts';
 import { exigirUmaLinha } from '../lib/linhas.ts';
 import { gerarHashSenha } from '../lib/senha.ts';
 
@@ -72,7 +72,7 @@ export async function semear(db: Banco): Promise<void> {
     'INSERT INTO pagamentos (pedido_id, evento_id, valor_centavos, recebido_em) VALUES (?, ?, ?, ?)',
   );
 
-  db.transaction(() => {
+  emTransacao(db, () => {
     USUARIOS.forEach((u, i) => {
       const senha_hash = hashes[i];
       if (!senha_hash) throw new Error('Seed: hash de senha ausente.');
@@ -89,8 +89,10 @@ export async function semear(db: Banco): Promise<void> {
       const total_centavos = itens.reduce((soma, it, i) => soma + it.quantidade * (precos[i] ?? 0), 0);
       exigirUmaLinha(inserirPedido.run({ ...pedido, total_centavos }).changes, `pedidos(${pedido.id})`);
       itens.forEach((it, i) => {
+        const preco = precos[i];
+        if (preco === undefined) throw new Error(`Seed: preço do prato ${it.prato_id} ausente.`);
         exigirUmaLinha(
-          inserirItem.run(pedido.id, it.prato_id, it.quantidade, precos[i]).changes,
+          inserirItem.run(pedido.id, it.prato_id, it.quantidade, preco).changes,
           `itens_pedido(${pedido.id})`,
         );
       });
@@ -102,5 +104,5 @@ export async function semear(db: Banco): Promise<void> {
         );
       }
     }
-  })();
+  });
 }

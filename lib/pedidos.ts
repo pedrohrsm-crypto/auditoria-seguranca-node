@@ -1,4 +1,4 @@
-import { obterDb } from './db';
+import { emTransacao, obterDb } from './db';
 import { exigirUmaLinha } from './linhas';
 
 export type StatusPedido = 'aguardando_pagamento' | 'pago' | 'cancelado';
@@ -146,7 +146,7 @@ export function criarPedido(usuarioId: number, itens: ItemNovo[], endereco: stri
     'INSERT INTO itens_pedido (pedido_id, prato_id, quantidade, preco_unitario_centavos) VALUES (?, ?, ?, ?)',
   );
 
-  const id = db.transaction(() => {
+  const id = emTransacao(db, () => {
     const precos = itens.map((it) => {
       const linha = precoDe.get(it.prato_id) as { preco_centavos: number } | undefined;
       if (!linha) throw new ErroPedido(`Prato ${it.prato_id} não existe.`);
@@ -157,10 +157,12 @@ export function criarPedido(usuarioId: number, itens: ItemNovo[], endereco: stri
     exigirUmaLinha(info.changes, 'Criar pedido');
     const pedidoId = Number(info.lastInsertRowid);
     itens.forEach((it, i) => {
-      exigirUmaLinha(inserirItem.run(pedidoId, it.prato_id, it.quantidade, precos[i]).changes, 'Criar item do pedido');
+      const preco = precos[i];
+      if (preco === undefined) throw new Error(`Criar item do pedido: preço do prato ${it.prato_id} ausente.`);
+      exigirUmaLinha(inserirItem.run(pedidoId, it.prato_id, it.quantidade, preco).changes, 'Criar item do pedido');
     });
     return pedidoId;
-  })();
+  });
 
   const criado = obterPedido(id);
   if (!criado) throw new Error(`Pedido ${id} criado mas não encontrado.`);
