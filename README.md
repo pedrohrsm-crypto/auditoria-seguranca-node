@@ -16,7 +16,8 @@ URL devolve "Pedido não encontrado".*
 
 ## Como rodar (só local)
 
-Requer Node 22 (`.nvmrc`).
+Requer Node ≥ 22.13 (`.nvmrc`: 22). Não precisa de compilador C++ nem de Visual Studio: o banco usa o módulo
+nativo `node:sqlite`, que já vem no Node (D-04).
 
 ```bash
 npm ci
@@ -121,8 +122,11 @@ provado. O relatório completo — achados, gravidade, correção recomendada e 
   `lib/modo.ts` (`modoSeguro()`), e cada falha tem `// FALHA PLANTADA F-0N` na linha. Exceção: a F-07 (dependência).
 - **D-02 — stack: Next.js (App Router) + TypeScript estrito + SQLite** ([#2](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/issues/2)).
   O escopo não usa nada que só o Postgres tenha, e o SQLite roda com `npm ci`, sem serviço extra.
-- **Por que `better-sqlite3`:** driver síncrono, sem processo de servidor, com `prepare` de uma instrução por vez —
-  o que, aliás, limita a injeção da F-05 à leitura (documentado no relatório).
+- **D-04 — driver `node:sqlite`** ([#24](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/issues/24)).
+  Módulo nativo do Node (≥ 22.13), síncrono, sem processo de servidor e **sem compilação na instalação**: o
+  `better-sqlite3` da D-02 caía no `node-gyp` no Windows sem compilador C++ e o `npm ci` falhava. Um job de CI em
+  `windows-latest` (`npm ci`, `db:reset`, `test`) guarda isso. O `prepare` executa só a primeira instrução, o que
+  continua limitando a injeção da F-05 à leitura (`docs/falhas/F-05.md`).
 - **Sessão: JWT HS256 em cookie `httpOnly`** assinado com `jsonwebtoken`. A versão antiga (8.5.1) foi fixada de
   propósito para ser a F-07; a correção sobe para a 9.x.
 - **Testes de exploração como prova:** cada falha tem um teste que passa no modo `vulneravel` (a falha existe) e outro

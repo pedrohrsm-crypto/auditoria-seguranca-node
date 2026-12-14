@@ -18,7 +18,7 @@ com testes que provam a falha antes e depois. Roda **só local**, com banco SQLi
 ## Stack e versões
 - Next.js (App Router) com TypeScript estrito — leia a doc instalada (`node_modules/next/dist/docs` ou os tipos) antes de usar API nova.
 - Node 22 (arquivo `.nvmrc`), o mesmo na bancada e no CI.
-- Banco: SQLite local (`better-sqlite3`), arquivo em `dados/app.db`, recriado por `npm run db:reset` (schema + seed).
+- Banco: SQLite local (módulo nativo `node:sqlite`, Node ≥ 22.13, sem compilação; D-04, #24), arquivo em `dados/app.db`, recriado por `npm run db:reset` (schema + seed).
 - Testes: Vitest (unidade e integração das rotas) e Playwright (e2e).
 - Hospedagem: nenhuma obrigatória (D4). Deploy de vitrine só na Vercel gratuita, sem login real e sem dado pessoal.
 

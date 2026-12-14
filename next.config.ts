@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
   // O build do teste da F-03 vai para uma pasta própria (`.next-teste/<modo>`), para não deixar em `.next/` um
   // build com a marca de teste (herdado da revisão do PR #15). Fora dos testes, fica o padrão `.next`.
   distDir: process.env.NEXT_DIST_DIR_TESTE || '.next',
-  // Módulos nativos ou de servidor ficam fora do bundle.
-  serverExternalPackages: ['better-sqlite3', 'jsonwebtoken'],
+  // Módulos de servidor ficam fora do bundle (o `node:sqlite` é do próprio Node e já fica de fora).
+  serverExternalPackages: ['jsonwebtoken'],
   poweredByHeader: false,
   async headers() {
     return [{ source: '/:path*', headers: CABECALHOS_SEGURANCA }];

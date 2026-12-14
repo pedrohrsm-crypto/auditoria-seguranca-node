@@ -36,7 +36,7 @@
 
 ## 7. Back-end e dados
 - **Exige:** schema SQLite versionado em `db/schema.sql`, seed em `db/seed.ts`, `npm run db:reset` idempotente.
-- **Decidir:** SQLite (`better-sqlite3`) e não Postgres: o escopo não exige recursos do Postgres (D4) → registrado no README, "Decisões técnicas".
+- **Decidir:** SQLite (driver `node:sqlite` desde a D-04, #24; antes `better-sqlite3`) e não Postgres: o escopo não exige recursos do Postgres (D4) → registrado no README, "Decisões técnicas".
 
 ## 8. Pagamentos
 - **Exige:** pagamento **simulado**: webhook local `/api/webhooks/pagamento` com segredo de exemplo no `.env.example`; nenhum processador real.
