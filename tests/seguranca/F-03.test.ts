@@ -131,8 +131,13 @@ describe('F-03 — modo seguro: a falha é bloqueada', () => {
     await esperarServidor(`${base}/login`, 60_000);
   }, 300_000);
 
-  afterAll(() => {
-    servidor?.kill();
+  afterAll(async () => {
+    // Espera o `next start` sair antes de apagar o banco: no Windows o arquivo aberto pelo filho fica travado (EBUSY).
+    if (servidor && servidor.exitCode === null && servidor.signalCode === null) {
+      const saiu = new Promise<void>((resolver) => servidor?.once('exit', () => resolver()));
+      servidor.kill();
+      await saiu;
+    }
     limparBanco();
     voltarAoVulneravel();
   });
