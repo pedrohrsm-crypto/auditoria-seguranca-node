@@ -70,3 +70,10 @@
 | Data | WIP | Vazão/semana | Idade máxima | Ciclo mediano / p85 |
 |---|---|---|---|---|
 | 2026-12-03 | 0 | — | — | — (linha de base no fechamento da S49) |
+
+## 10. Validação final com o dono — nota visual (decisão 18 do Maestro, 14-Dez-2026)
+Antes de o dono ler PR ou relatório, pedir a nota de 0 a 10: "O visual deste MVP está pronto para abrir o meu portfólio: é diferenciado e bem acabado?". Ele olha o app rodando **só local** (não há demo), nas vistas desktop ~1440 px e celular 360 px, em tema claro e escuro quando existirem; nada de captura nova.
+Âncoras: 0–2 quebrado ou ilegível em alguma vista · 3–4 correto, com cara de template · 5–6 limpo e consistente, pouco memorável · 7–8 identidade própria em ao menos um eixo (tipografia, composição ou cor) e nenhum defeito visível · 9–10 "eu poria na capa do portfólio". Uma nota por MVP: a da primeira validação.
+Devolver ao Maestro uma linha exatamente assim, sem ID de sessão, tarefa ou modelo:
+`Nota visual: auditoria-seguranca-node · <SHA da main validada> · <AAAA-MM-DD> · <nota inteira> · <vistas usadas> · validação final`
+Estado em 2026-12-14: **pendente** (validação final ainda não ocorreu). Guardar este pedido na passagem de qualquer renovação do PM.
