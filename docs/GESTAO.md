@@ -76,4 +76,4 @@ Antes de o dono ler PR ou relatório, pedir a nota de 0 a 10: "O visual deste MV
 Âncoras: 0–2 quebrado ou ilegível em alguma vista · 3–4 correto, com cara de template · 5–6 limpo e consistente, pouco memorável · 7–8 identidade própria em ao menos um eixo (tipografia, composição ou cor) e nenhum defeito visível · 9–10 "eu poria na capa do portfólio". Uma nota por MVP: a da primeira validação.
 Devolver ao Maestro uma linha exatamente assim, sem ID de sessão, tarefa ou modelo:
 `Nota visual: auditoria-seguranca-node · <SHA da main validada> · <AAAA-MM-DD> · <nota inteira> · <vistas usadas> · validação final`
-Estado em 2026-12-14: **pendente** (validação final ainda não ocorreu). Guardar este pedido na passagem de qualquer renovação do PM.
+Estado em 2026-12-14: **pendente** — validação iniciada pelo dono; o app não instalou no Windows dele (better-sqlite3 exige compilador C++). Correção em curso: D-04 (#24), frente #25. A nota sai quando ele vir o app rodando. Guardar este pedido na passagem de qualquer renovação do PM.

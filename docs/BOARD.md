@@ -1,11 +1,12 @@
 # Quadro — auditoria-seguranca-node
 
-> Atualizado pelo PM a cada mudança de coluna. **Atualizado em:** 2026-12-04 (fim) · WIP execução ≤ 2 (D5) · integração ≤ 2
+> Atualizado pelo PM a cada mudança de coluna. **Atualizado em:** 2026-12-14 · WIP execução ≤ 2 (D5) · integração ≤ 2
 > Milestones: [S49](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/1) · [S50](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/2) · [S51](https://github.com/pedrohrsm-crypto/auditoria-seguranca-node/milestone/3)
 
-## Execução (0/2)
+## Execução (1/1 — WIP 1 por ordem do Maestro)
 | Issue | Frente | Sessão | Desde | PR |
 |---|---|---|---|---|
+| #25 | sqlite-nativo (urgente: `npm ci` falha no Windows sem compilador; D-04 #24) | `session_016M95sbbUrgCTMQRjFeKYkw` | 2026-12-14 | — |
 
 ## Integração (0/2)
 | Issue | Frente | PR | CI | pm-revisor |
